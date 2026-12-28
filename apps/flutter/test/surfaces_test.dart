@@ -56,4 +56,14 @@ void main() {
     ]);
     expect(surfaces.rejected, isNotEmpty);
   });
+
+  testWidgets('clear empties queued outbound messages', (tester) async {
+    final Surfaces surfaces = await Surfaces.load();
+    surfaces.apply(exampleMessages('10-log-steps.json'));
+    await tester.pumpWidget(wrap(surfaces, 'inline-1'));
+    await tester.tap(find.text('记 5000 步'));
+    await tester.pumpAndSettle();
+    surfaces.clear();
+    expect(surfaces.takeOutbound(), isEmpty);
+  });
 }

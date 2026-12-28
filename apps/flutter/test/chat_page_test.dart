@@ -38,7 +38,12 @@ List<Object?> exampleMessages(String example) {
 
 Widget buildApp(Agent agent, Surfaces surfaces) => MaterialApp(
   theme: HealthTheme.light,
-  home: ChatPage(agent: agent, surfaces: surfaces, onReset: () {}),
+  home: ChatPage(
+    agent: agent,
+    surfaces: surfaces,
+    onReset: () {},
+    onChangeKey: () {},
+  ),
 );
 
 void main() {
@@ -87,5 +92,96 @@ void main() {
     completer.complete(const Stream<ChatEvent>.empty());
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(find.byType(TextField)).enabled, isTrue);
+  });
+
+  testWidgets('a turn with an inline surface then home shows the inline card', (
+    tester,
+  ) async {
+    final Surfaces surfaces = await Surfaces.load();
+    final Agent agent = Agent(
+      surfaces: surfaces,
+      apiKey: 'scripted',
+      run: (req) => Future.value(
+        Stream.fromIterable([
+          UiEvent(
+            surfaceId: 'inline-1',
+            messages: exampleMessages('10-log-steps.json'),
+          ),
+          UiEvent(
+            surfaceId: 'home',
+            messages: exampleMessages('40-home-overview.json'),
+          ),
+          const TextEvent('记下了', 0),
+          const DoneEvent(),
+        ]),
+      ),
+    );
+    await tester.pumpWidget(buildApp(agent, surfaces));
+    await tester.enterText(find.byType(TextField), '我今天走了 8432 步');
+    await tester.tap(find.text('发送'));
+    await tester.pumpAndSettle();
+    expect(find.text('记 5000 步'), findsOneWidget);
+    expect(find.text('今日概览'), findsOneWidget);
+  });
+
+  testWidgets('a finished inline card is pressable and sends its action', (
+    tester,
+  ) async {
+    final requests = <ChatRequest>[];
+    final Surfaces surfaces = await Surfaces.load();
+    final Agent agent = Agent(
+      surfaces: surfaces,
+      apiKey: 'scripted',
+      run: (req) {
+        requests.add(req);
+        if (requests.length == 1) {
+          return Future.value(
+            Stream.fromIterable([
+              UiEvent(
+                surfaceId: 'inline-1',
+                messages: exampleMessages('10-log-steps.json'),
+              ),
+              const DoneEvent(),
+            ]),
+          );
+        }
+        return Future.value(const Stream<ChatEvent>.empty());
+      },
+    );
+    await tester.pumpWidget(buildApp(agent, surfaces));
+    await tester.enterText(find.byType(TextField), '我今天走了 8432 步');
+    await tester.tap(find.text('发送'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('记 5000 步'));
+    await tester.pumpAndSettle();
+    expect(requests, hasLength(2));
+    final a2ui = requests.last.a2ui! as List<Object?>;
+    expect(((a2ui.first! as Map)['action'] as Map)['name'], 'quickLog');
+  });
+
+  testWidgets('the change-key action is offered and calls back', (
+    tester,
+  ) async {
+    final Surfaces surfaces = await Surfaces.load();
+    final Agent agent = Agent(
+      surfaces: surfaces,
+      apiKey: 'scripted',
+      run: (req) => Future.value(const Stream<ChatEvent>.empty()),
+    );
+    var changed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: HealthTheme.light,
+        home: ChatPage(
+          agent: agent,
+          surfaces: surfaces,
+          onReset: () {},
+          onChangeKey: () => changed = true,
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('换一个 API Key'));
+    await tester.pumpAndSettle();
+    expect(changed, isTrue);
   });
 }

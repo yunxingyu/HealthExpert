@@ -128,8 +128,9 @@ HealthExpert 目前只有一个 React 客户端（`apps/web`）。[architecture.
     下发 `createSurface`，客户端只是渲染它），下方对话流（文字 + inline
     表面卡片），底部输入框与重置按钮；
   - 文字渲染用 `A2uiMarkdown` + `flutter_markdown_plus`（Text 组件是
-    Markdown）；表面用 `A2uiSurface`；已回答的卡片不可交互（镜像 web 的
-    `interactive=false`）。
+    Markdown）；表面用 `A2uiSurface`；内联卡片保持可交互（镜像 web：web 的
+    `SurfaceView` 默认 `interactive=true`，结束的回合仍可按压——快速记录
+    按钮正靠这个路径）。
 - **平台**：`flutter create` 带 `windows,android`（`ios,macos,linux` 目录
   一并生成保可移植，本机只验证 Windows）。
 - **依赖**：`a2ui_core`、`a2ui_flutter`、`http`、`shared_preferences`、

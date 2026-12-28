@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health_expert_app/api.dart';
@@ -63,6 +64,20 @@ void main() {
     final client = MockClient((request) async => http.Response('no', 500));
     final events = await chat(req(), client: client).toList();
     expect(events.single, isA<ErrorEvent>());
+  });
+
+  test('chat turns a mid-stream error into an ErrorEvent', () async {
+    final client = MockClient.streaming((request, bodyStream) async {
+      Stream<List<int>> body() async* {
+        yield utf8.encode('data: {"type":"text","delta":"a","round":0}\n\n');
+        throw const SocketException('connection reset');
+      }
+
+      return http.StreamedResponse(body(), 200);
+    });
+    final events = await chat(req(), client: client).toList();
+    expect(events.first, isA<TextEvent>());
+    expect(events.last, isA<ErrorEvent>());
   });
 
   test('loadMeta reads the meta document', () async {

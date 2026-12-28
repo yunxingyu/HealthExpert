@@ -20,7 +20,7 @@
     "check": "npm run check:skills && npm run check:flutter-catalog && npm run check:flutter",
     "check:skills": "sh -c 'PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python; \"$PY\" scripts/build_skills.py --check'",
     "check:flutter-catalog": "sh -c 'PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python; \"$PY\" scripts/sync_flutter_catalog.py --check'",
-    "check:flutter": "sh scripts/flutter.sh",
+    "check:flutter": "bash scripts/flutter.sh",
     "lint": "npm run typecheck && ruff check apps/server scripts"
   },
   "devDependencies": {

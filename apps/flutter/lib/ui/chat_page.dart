@@ -15,11 +15,15 @@ class ChatPage extends StatefulWidget {
     required this.agent,
     required this.surfaces,
     required this.onReset,
+    required this.onChangeKey,
   });
 
   final Agent agent;
   final Surfaces surfaces;
   final VoidCallback onReset;
+
+  /// Clears the stored API key and returns to the key gate.
+  final VoidCallback onChangeKey;
 
   @override
   State<ChatPage> createState() => _ChatPageState();
@@ -47,6 +51,11 @@ class _ChatPageState extends State<ChatPage> {
       appBar: AppBar(
         title: const Text('HealthExpert'),
         actions: [
+          IconButton(
+            tooltip: '换一个 API Key',
+            icon: const Icon(Icons.key),
+            onPressed: widget.onChangeKey,
+          ),
           IconButton(
             tooltip: '重新开始',
             icon: const Icon(Icons.refresh),
@@ -139,17 +148,12 @@ class _EntryView extends StatelessWidget {
           ),
         );
       case ChatEntryKind.model:
-        final String? surfaceId = entry.surfaceId;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (entry.text.isNotEmpty) MarkdownBody(data: entry.text),
-            if (surfaceId != null && surfaceId.isNotEmpty && surfaceId != 'home')
-              HealthSurface(
-                surfaces: surfaces,
-                surfaceId: surfaceId,
-                interactive: !entry.answered,
-              ),
+            for (final String surfaceId in entry.surfaceIds)
+              HealthSurface(surfaces: surfaces, surfaceId: surfaceId),
           ],
         );
       case ChatEntryKind.tool:

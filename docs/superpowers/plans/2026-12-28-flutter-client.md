@@ -696,7 +696,7 @@ git commit -m "feat: the agent turn state machine over SSE"
 - Produces:
   - `class HealthSurface extends StatelessWidget { final Surfaces surfaces; final String surfaceId; final bool interactive; }` — `surfaces.has(id)` 假 → `SizedBox.shrink()`；真 → `A2uiMarkdown(builder: <flutter_markdown_plus 的 builder>, child: IgnorePointer(ignoring: !interactive, child: A2uiSurface(surface: surfaces.get(id)!)))`；
   - `class KeyGatePage extends StatelessWidget { final Meta meta; final void Function(String key) onKey; }` — Key 输入框 + 「使用 Key」按钮 + 「脚本模式」按钮（`onKey('scripted')`）；
-  - `class ChatPage extends StatelessWidget { final Agent agent; final Surfaces surfaces; final VoidCallback onReset; }` — 顶部 `HealthSurface(surfaceId: 'home', interactive: true)`；对话列表（user 气泡 / model 文本 `MarkdownBody` + inline `HealthSurface`，`interactive: !entry.answered`）；底部输入行（`streaming` 时禁用）与 `LinearProgressIndicator`；
+  - `class ChatPage extends StatelessWidget { final Agent agent; final Surfaces surfaces; final VoidCallback onReset; }` — 顶部 `HealthSurface(surfaceId: 'home', interactive: true)`；对话列表（user 气泡 / model 文本 `MarkdownBody` + inline `HealthSurface`，保持可交互——web 的 `SurfaceView` 默认 `interactive=true`，结束的回合仍可按压）；底部输入行（`streaming` 时禁用）与 `LinearProgressIndicator`；
   - `main.dart`：加载 `loadMeta()`；key 存 `shared_preferences`（键 `'health-expert:key'`）；`!meta.keyProvided && key 为空` → `KeyGatePage`，否则 `ChatPage`；`MaterialApp(theme: HealthTheme.light, darkTheme: HealthTheme.dark)`。
 
 - [ ] **Step 1: 写失败测试**

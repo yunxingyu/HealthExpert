@@ -37,21 +37,22 @@ class ChatEntry {
   ChatEntry({
     required this.kind,
     this.text = '',
-    this.surfaceId,
+    List<String>? surfaceIds,
     this.answered = false,
     List<ToolRecord>? tools,
-  }) : tools = tools ?? [];
+  }) : surfaceIds = surfaceIds ?? [],
+       tools = tools ?? [];
 
   final ChatEntryKind kind;
 
   /// The entry's text, which grows while the model streams it.
   String text;
 
-  /// The surface drawn by this entry, if any.
-  String? surfaceId;
+  /// The inline surfaces this entry shows, in the order they first arrived.
+  /// A standing surface (`home`) is not listed: it lives on its own.
+  final List<String> surfaceIds;
 
-  /// Whether this turn is finished; an answered surface is a record of the
-  /// answer and no longer interactive.
+  /// Whether this turn is finished.
   bool answered;
 
   final List<ToolRecord> tools;
@@ -74,7 +75,13 @@ class Agent extends ChangeNotifier {
   }) : _run = run ?? _defaultRun {
     // Presses are turns too: the SDK reports them, the server answers them.
     _surfaces.onOutbound = () {
-      if (!streaming) unawaited(send());
+      if (streaming) {
+        // A press while a turn is in flight is ignored, not queued for the
+        // next one (the web's busy guard drops it the same way).
+        _surfaces.takeOutbound();
+        return;
+      }
+      unawaited(send());
     };
   }
 
@@ -102,6 +109,10 @@ class Agent extends ChangeNotifier {
   int inputTokens = 0;
   int outputTokens = 0;
   int cacheReadTokens = 0;
+
+  /// Surfaces already shown in the transcript, so an update for one never
+  /// re-attaches it to a later turn (the web's `isShown`).
+  final Set<String> _shown = {};
 
   /// Sends a turn: [message] when the user typed, or whatever renderer
   /// messages the SDK queued (a press). Ignored while a turn is in flight.
@@ -150,6 +161,7 @@ class Agent extends ChangeNotifier {
   /// Begins a fresh conversation: no surfaces, no record, a new session.
   void reset() {
     _surfaces.clear();
+    _shown.clear();
     sessionId = _newSessionId();
     entries.clear();
     health = {};
@@ -169,8 +181,13 @@ class Agent extends ChangeNotifier {
         reply.text += delta;
       case UiEvent(:final messages, :final surfaceId):
         _surfaces.apply(messages);
-        if (surfaceId != null && surfaceId.isNotEmpty) {
-          reply.surfaceId = surfaceId;
+        // A turn may draw several surfaces (an inline card, then the standing
+        // home panel). Show each inline surface once, in its own turn.
+        if (surfaceId != null &&
+            surfaceId.isNotEmpty &&
+            surfaceId != 'home' &&
+            _shown.add(surfaceId)) {
+          reply.surfaceIds.add(surfaceId);
         }
       case ToolEvent(:final name, :final input):
         reply.tools.add(ToolRecord(name: name, input: input));

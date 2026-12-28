@@ -156,4 +156,39 @@ void main() {
     final first = (a2ui! as List<Object?>).first as Map;
     expect((first['action'] as Map)['name'], 'quickLog');
   });
+
+  testWidgets('a press during streaming is discarded, not sent next turn', (
+    tester,
+  ) async {
+    final requests = <ChatRequest>[];
+    final completer = Completer<Stream<ChatEvent>>();
+    final surfaces = await Surfaces.load();
+    final Agent agent = Agent(
+      surfaces: surfaces,
+      apiKey: 'scripted',
+      run: (req) {
+        requests.add(req);
+        if (requests.length == 1) return completer.future;
+        return Future.value(const Stream<ChatEvent>.empty());
+      },
+    );
+    surfaces.apply(exampleMessages('10-log-steps.json'));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: A2uiSurface(surface: surfaces.get('inline-1')!)),
+      ),
+    );
+    final Future<void> first = agent.send(message: 'first');
+    await tester.pump();
+    await tester.tap(find.text('记 5000 步'));
+    await tester.pump();
+    completer.complete(const Stream<ChatEvent>.empty());
+    await first;
+    await tester.pumpAndSettle();
+    await agent.send(message: 'typed next message');
+    await tester.pumpAndSettle();
+    expect(requests, hasLength(2));
+    expect(requests.last.a2ui, isNull);
+    expect(requests.last.message, 'typed next message');
+  });
 }

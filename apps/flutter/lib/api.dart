@@ -288,32 +288,37 @@ Stream<ChatEvent> chat(ChatRequest request, {http.Client? client}) async* {
       return;
     }
 
-    final Stream<String> text = response.stream.transform(
-      const Utf8Decoder(allowMalformed: true),
-    );
-    String pending = '';
-    await for (final String chunk in text) {
-      pending += chunk;
-      int split = pending.indexOf('\n\n');
-      while (split >= 0) {
-        final String frame = pending.substring(0, split);
-        pending = pending.substring(split + 2);
-        for (final String line in frame.split('\n')) {
-          if (!line.startsWith('data: ')) continue;
-          try {
-            final Object? decoded = jsonDecode(line.substring(6));
-            if (decoded is Map) {
-              final ChatEvent? event = ChatEvent.fromJson(
-                decoded.cast<String, Object?>(),
-              );
-              if (event != null) yield event;
+    try {
+      final Stream<String> text = response.stream.transform(
+        const Utf8Decoder(allowMalformed: true),
+      );
+      String pending = '';
+      await for (final String chunk in text) {
+        pending += chunk;
+        int split = pending.indexOf('\n\n');
+        while (split >= 0) {
+          final String frame = pending.substring(0, split);
+          pending = pending.substring(split + 2);
+          for (final String line in frame.split('\n')) {
+            if (!line.startsWith('data: ')) continue;
+            try {
+              final Object? decoded = jsonDecode(line.substring(6));
+              if (decoded is Map) {
+                final ChatEvent? event = ChatEvent.fromJson(
+                  decoded.cast<String, Object?>(),
+                );
+                if (event != null) yield event;
+              }
+            } catch (_) {
+              // A frame that is not JSON is dropped, not guessed at.
             }
-          } catch (_) {
-            // A frame that is not JSON is dropped, not guessed at.
           }
+          split = pending.indexOf('\n\n');
         }
-        split = pending.indexOf('\n\n');
       }
+    } catch (error) {
+      // A stream that breaks mid-turn is an error event, not an exception.
+      yield ErrorEvent('$error');
     }
   } finally {
     if (client == null) c.close();

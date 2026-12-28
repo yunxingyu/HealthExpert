@@ -115,6 +115,7 @@ class Surfaces extends ChangeNotifier {
         },
       ]);
     }
+    _outbound.clear();
     notifyListeners();
   }
 

@@ -84,6 +84,18 @@ class _HealthExpertRootState extends State<HealthExpertRoot> {
     _agent?.reset();
   }
 
+  /// Forgets the stored key and returns to the key gate.
+  Future<void> _onChangeKey() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyStorage);
+    if (!mounted) return;
+    setState(() {
+      _key = '';
+      _surfaces = null;
+      _agent = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final Meta? meta = _meta;
@@ -100,7 +112,12 @@ class _HealthExpertRootState extends State<HealthExpertRoot> {
     } else if (agent == null || surfaces == null) {
       home = const Scaffold(body: Center(child: CircularProgressIndicator()));
     } else {
-      home = ChatPage(agent: agent, surfaces: surfaces, onReset: _reset);
+      home = ChatPage(
+        agent: agent,
+        surfaces: surfaces,
+        onReset: _reset,
+        onChangeKey: () => unawaited(_onChangeKey()),
+      );
     }
 
     return MaterialApp(
