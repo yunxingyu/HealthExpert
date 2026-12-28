@@ -1,0 +1,24 @@
+name: health_expert_renderer
+description: 'The health catalog for the A2UI Flutter renderer: four health components, the equals function, and the theme.'
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  a2ui_core: ^0.12.0
+  a2ui_flutter: ^0.8.0
+  url_launcher: ^6.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  assets:
+    - assets/catalog.json
