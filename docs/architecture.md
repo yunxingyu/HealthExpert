@@ -9,9 +9,11 @@ A2UI 把界面"画"出来，主机只提供数据。**
 
 ```
 浏览器 (React + @a2ui/react)          Python 服务器 (FastAPI)          DeepSeek
-─────────────────────────────        ──────────────────────────        ────────
-渲染 A2UI 消息、报告按压和错误   ←SSE→  校验模型输出、展开宏、         ←流式→  chat completions
-持有渲染器的"镜子"                   运行工具、下发数据                      (OpenAI 兼容 API)
+Flutter 客户端 (a2ui_core/            ──────────────────────────        ────────
+  a2ui_flutter)                   ←SSE→  校验模型输出、展开宏、         ←流式→  chat completions
+─────────────────────────────             运行工具、下发数据                      (OpenAI 兼容 API)
+渲染 A2UI 消息、报告按压和错误
+持有渲染器的"镜子"
 ```
 
 - **模型（DeepSeek）**：每一回合从健康 catalog 里选组件、写一个 `<a2ui>`
@@ -67,7 +69,8 @@ apps/server/src/health_expert/
   重发，DeepSeek 自动做前缀缓存；推理模型（`deepseek-reasoner`）的思考
   内容不进入聊天流。
 - **没有 Gemini Live 语音**：DeepSeek 没有实时语音 API；门面只保留打字。
-- **没有 Flutter 客户端**：基础工程只带 React；渲染器换 @a2ui/react 的
-  目录注册即可扩展。
+- **Flutter 客户端**：`apps/flutter` 与原版 React 并列，共用 `a2ui_core` /
+  `a2ui_flutter` SDK，渲染同一批 A2UI v1.0 消息（`renderers/flutter` 是它
+  用的健康 catalog 包）。
 - **简化**：无航段/旅程领域模型、无地图、无样本行程回放；脚本模式
   （`scripted.py`）代替 sample-trip 承担"无 Key 演示"。

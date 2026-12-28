@@ -21,7 +21,8 @@ travel-a2ui（见 README 与 docs/architecture.md）。
 | 服务器测试               | `cd apps/server && python -m pytest -q`           |
 | 客户端测试               | `npm test`                                        |
 | 类型                     | `npm run typecheck`                               |
-| 生成文件是否最新         | `npm run check`                                   |
+| Flutter analyze + 测试   | `scripts/flutter.sh`                              |
+| 生成文件是否最新         | `npm run check`（skills + Flutter catalog 副本 + Flutter 测试） |
 
 ## 动手前要知道
 
@@ -46,4 +47,10 @@ travel-a2ui（见 README 与 docs/architecture.md）。
 - **官方 SDK。** 渲染用 `@a2ui/react` + `@a2ui/web_core`；解析、校验、
   生成 skills 用 A2UI Python SDK（`A2uiRequestProcessor`、`RendererState`、
   `SkillGenerator`）。不要自己重写协议逻辑。
+- **Flutter 客户端。** 与 React 并列的另一个渲染器，用官方 Dart SDK
+  （`a2ui_core` / `a2ui_flutter`，协议 v1.0）：`renderers/flutter/` 是健康
+  组件 + `equals` + 主题的包，`assets/catalog.json` 是 `scripts/sync_flutter_catalog.py`
+  同步生成的副本（不手改，`npm run check` 拦漂移）；`apps/flutter/` 是
+  App，Windows 桌面优先，`--dart-define=HEALTH_SERVER=http://host:port`
+  可换服务器地址。无 Key 时同样点「脚本模式」。
 - **Key 不进仓库。** DeepSeek Key 放环境变量或浏览器。
