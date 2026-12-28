@@ -2,4 +2,5 @@
 /// health theme, for the A2UI Flutter renderer.
 library;
 
+export 'src/functions.dart';
 export 'src/theme.dart';
