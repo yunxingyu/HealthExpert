@@ -1,0 +1,359 @@
+/*
+ * The HealthExpert theme: one token set drives everything on screen.
+ *
+ * One token set drives the app shell, the four health components, and —
+ * through the `--a2ui-*` variables, which pierce shadow DOM — the A2UI SDK's
+ * own basic components. The SDK declares its defaults inside `:where()`, at
+ * zero specificity, so plain `:root` wins without a fight.
+ *
+ * Three theme states, not two: an explicit choice stamps `data-theme` on the
+ * root; "system" stamps nothing and only `prefers-color-scheme` decides. The
+ * bare `:root` is the whole light palette; the media query and the dark stamp
+ * redefine tokens and nothing else.
+ */
+
+:root {
+  /* ground and ink */
+  --he-paper: #f2f7f4;
+  --he-surface: #ffffff;
+  --he-surface-2: #e9f2ec;
+  --he-surface-3: #dce9e0;
+  --he-ink: #0c2418;
+  --he-ink-muted: #46604f;
+  --he-ink-faint: #7d9284;
+  --he-line: #dde9e1;
+  --he-line-strong: #c2d4c8;
+
+  /* the one accent: a calm clinical green */
+  --he-accent: #1e8e5a;
+  --he-accent-strong: #156b43;
+  --he-accent-soft: #e2f3ea;
+  --he-accent-line: #b7dfc9;
+  --he-accent-ink: #ffffff;
+
+  /* meaning, kept apart from the accent */
+  --he-positive: #1e8e5a;
+  --he-positive-soft: #e2f3ea;
+  --he-caution: #a96300;
+  --he-caution-soft: #fff1d6;
+  --he-critical: #c4362b;
+  --he-critical-soft: #fdebe9;
+  --he-warm: #ff8a3d;
+  --he-warm-soft: #fff0e5;
+
+  /* depth, used sparingly */
+  --he-shadow-sm: 0 1px 2px rgb(12 36 24 / 0.06);
+  --he-shadow: 0 1px 2px rgb(12 36 24 / 0.05), 0 6px 18px -8px rgb(12 36 24 / 0.14);
+  --he-ring: 0 0 0 3px rgb(30 142 90 / 0.28);
+
+  /* type */
+  --he-font:
+    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --he-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --he-figures: tabular-nums;
+
+  /* rhythm */
+  --he-radius-sm: 8px;
+  --he-radius: 14px;
+  --he-gap-xs: 4px;
+  --he-gap-sm: 8px;
+  --he-gap: 12px;
+  --he-gap-lg: 20px;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --he-paper: #081410;
+    --he-surface: #0e1f17;
+    --he-surface-2: #14291f;
+    --he-surface-3: #1b3529;
+    --he-ink: #e6f2ea;
+    --he-ink-muted: #9db8a6;
+    --he-ink-faint: #68806f;
+    --he-line: #1f382c;
+    --he-line-strong: #2e4d3d;
+    --he-accent: #5ec992;
+    --he-accent-strong: #8adcb0;
+    --he-accent-soft: #123525;
+    --he-accent-line: #2a5940;
+    --he-accent-ink: #081410;
+    --he-positive: #5ec992;
+    --he-positive-soft: #0f2c22;
+    --he-caution: #f2b54d;
+    --he-caution-soft: #33260c;
+    --he-critical: #ff7e71;
+    --he-critical-soft: #3a1714;
+    --he-warm: #ffa463;
+    --he-warm-soft: #3a2212;
+    --he-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+    --he-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 22px -10px rgb(0 0 0 / 0.6);
+    --he-ring: 0 0 0 3px rgb(94 201 146 / 0.35);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --he-paper: #081410;
+  --he-surface: #0e1f17;
+  --he-surface-2: #14291f;
+  --he-surface-3: #1b3529;
+  --he-ink: #e6f2ea;
+  --he-ink-muted: #9db8a6;
+  --he-ink-faint: #68806f;
+  --he-line: #1f382c;
+  --he-line-strong: #2e4d3d;
+  --he-accent: #5ec992;
+  --he-accent-strong: #8adcb0;
+  --he-accent-soft: #123525;
+  --he-accent-line: #2a5940;
+  --he-accent-ink: #081410;
+  --he-positive: #5ec992;
+  --he-positive-soft: #0f2c22;
+  --he-caution: #f2b54d;
+  --he-caution-soft: #33260c;
+  --he-critical: #ff7e71;
+  --he-critical-soft: #3a1714;
+  --he-warm: #ffa463;
+  --he-warm-soft: #3a2212;
+  --he-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+  --he-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 22px -10px rgb(0 0 0 / 0.6);
+  --he-ring: 0 0 0 3px rgb(94 201 146 / 0.35);
+  color-scheme: dark;
+}
+
+/* The A2UI SDK's basic components, pierced through their shadow DOM. */
+:root {
+  --a2ui-color-background: var(--he-paper);
+  --a2ui-color-on-background: var(--he-ink);
+  --a2ui-color-surface: var(--he-surface);
+  --a2ui-color-on-surface: var(--he-ink);
+  --a2ui-color-primary: var(--he-accent);
+  --a2ui-color-on-primary: var(--he-accent-ink);
+  --a2ui-color-secondary: var(--he-surface-2);
+  --a2ui-color-on-secondary: var(--he-ink);
+  --a2ui-color-border: var(--he-line);
+  --a2ui-color-input: var(--he-surface);
+  --a2ui-color-on-input: var(--he-ink);
+  --a2ui-border-radius: 10px;
+  --a2ui-font-family-title: var(--he-font);
+  --a2ui-font-family-monospace: var(--he-font-mono);
+  --a2ui-font-size: 0.95rem;
+  --a2ui-font-scale: 1.18;
+  --a2ui-grid-base: 0.6rem;
+  --a2ui-line-height-headings: 1.18;
+  --a2ui-line-height-body: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+ * The health components
+ * -------------------------------------------------------------------------- */
+
+.he-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--he-surface);
+  border: 1px solid var(--he-line);
+  border-radius: var(--he-radius);
+  box-shadow: var(--he-shadow-sm);
+  font-variant-numeric: var(--he-figures);
+}
+
+.he-metric-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--he-ink-muted);
+  letter-spacing: 0.02em;
+}
+
+.he-metric-value {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--he-ink);
+  line-height: 1.15;
+}
+
+.he-metric-unit {
+  margin-left: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--he-ink-faint);
+}
+
+.he-metric-delta {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--he-positive);
+}
+
+.he-field:empty {
+  display: none;
+}
+
+.he-goal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  background: var(--he-surface);
+  border: 1px solid var(--he-line);
+  border-radius: var(--he-radius);
+  box-shadow: var(--he-shadow-sm);
+  font-variant-numeric: var(--he-figures);
+}
+
+.he-goal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--he-gap-sm);
+}
+
+.he-goal-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--he-ink);
+}
+
+.he-goal-numbers {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--he-ink-muted);
+}
+
+.he-goal-unit {
+  margin-left: 4px;
+  color: var(--he-ink-faint);
+}
+
+.he-goal-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--he-surface-2);
+  overflow: hidden;
+}
+
+.he-goal-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--he-accent);
+  transition: width 0.35s ease;
+}
+
+.he-advice {
+  display: flex;
+  gap: var(--he-gap);
+  align-items: flex-start;
+  padding: 14px;
+  background: var(--he-surface);
+  border: 1px solid var(--he-line);
+  border-left-width: 4px;
+  border-radius: var(--he-radius);
+  box-shadow: var(--he-shadow-sm);
+}
+
+.he-advice-icon {
+  font-family: 'Material Icons';
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--he-accent);
+}
+
+.he-advice-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.he-advice-title {
+  font-weight: 800;
+  color: var(--he-ink);
+}
+
+.he-advice-text {
+  color: var(--he-ink-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.he-advice-exercise {
+  border-left-color: var(--he-warm);
+}
+.he-advice-exercise .he-advice-icon {
+  color: var(--he-warm);
+}
+.he-advice-sleep {
+  border-left-color: #7c6cf0;
+}
+.he-advice-sleep .he-advice-icon {
+  color: #7c6cf0;
+}
+.he-advice-water {
+  border-left-color: #2f9ad1;
+}
+.he-advice-water .he-advice-icon {
+  color: #2f9ad1;
+}
+.he-advice-food {
+  border-left-color: var(--he-caution);
+}
+.he-advice-food .he-advice-icon {
+  color: var(--he-caution);
+}
+
+.he-sleep {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  background: var(--he-surface);
+  border: 1px solid var(--he-line);
+  border-radius: var(--he-radius);
+  box-shadow: var(--he-shadow-sm);
+}
+
+.he-sleep-times {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--he-ink);
+  font-variant-numeric: var(--he-figures);
+}
+
+.he-sleep-row {
+  display: flex;
+  gap: var(--he-gap-sm);
+  align-items: center;
+}
+
+.he-sleep-duration {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--he-ink-muted);
+}
+
+.he-sleep-quality {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.he-quality-good {
+  color: var(--he-positive);
+  background: var(--he-positive-soft);
+}
+
+.he-quality-fair {
+  color: var(--he-caution);
+  background: var(--he-caution-soft);
+}
+
+.he-quality-poor {
+  color: var(--he-critical);
+  background: var(--he-critical-soft);
+}

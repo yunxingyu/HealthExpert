@@ -1,0 +1,81 @@
+{
+  "about": "The standing home panel, as TodayOverview() expands to: today's metrics as cards in two rows, then the goals as progress bars. Everything binds /health.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "home",
+        "catalogId": "https://health-expert.dev/catalogs/a2ui-health/catalog.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": ["heading", "row1", "row2", "goal_steps", "goal_water"],
+            "align": "stretch"
+          },
+          {
+            "id": "heading",
+            "component": "Text",
+            "text": "### 今日概览"
+          },
+          {
+            "id": "row1",
+            "component": "Row",
+            "children": ["steps", "sleep"],
+            "align": "stretch"
+          },
+          {
+            "id": "row2",
+            "component": "Row",
+            "children": ["heart", "water"],
+            "align": "stretch"
+          },
+          {
+            "id": "steps",
+            "component": "MetricCard",
+            "label": "步数",
+            "value": {"@path": "/health/steps"},
+            "unit": "步"
+          },
+          {
+            "id": "sleep",
+            "component": "MetricCard",
+            "label": "睡眠",
+            "value": {"@path": "/health/sleepHours"},
+            "unit": "小时"
+          },
+          {
+            "id": "heart",
+            "component": "MetricCard",
+            "label": "静息心率",
+            "value": {"@path": "/health/heartRate"},
+            "unit": "bpm"
+          },
+          {
+            "id": "water",
+            "component": "MetricCard",
+            "label": "饮水",
+            "value": {"@path": "/health/waterCups"},
+            "unit": "杯"
+          },
+          {
+            "id": "goal_steps",
+            "component": "GoalProgress",
+            "label": "步数目标",
+            "current": {"@path": "/health/steps"},
+            "target": {"@path": "/health/goals/steps"},
+            "unit": "步"
+          },
+          {
+            "id": "goal_water",
+            "component": "GoalProgress",
+            "label": "饮水目标",
+            "current": {"@path": "/health/waterCups"},
+            "target": {"@path": "/health/goals/waterCups"},
+            "unit": "杯"
+          }
+        ]
+      }
+    }
+  ]
+}

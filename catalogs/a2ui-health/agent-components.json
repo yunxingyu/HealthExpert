@@ -1,0 +1,39 @@
+{
+  "$comment": "What the health agent is allowed to draw. This prunes the PROMPT, not any renderer: every client keeps its full component registry, so nothing about a client changes when a name leaves this list.",
+  "allowedComponents": [
+    "AdviceCard",
+    "Button",
+    "CheckBox",
+    "ChoicePicker",
+    "Column",
+    "GoalProgress",
+    "List",
+    "MetricCard",
+    "Row",
+    "SleepSummary",
+    "Slider",
+    "Text",
+    "TextField"
+  ],
+  "allowedFunctions": [
+    "equals",
+    "formatString",
+    "formatNumber",
+    "formatCurrency",
+    "formatDate",
+    "pluralize",
+    "openUrl"
+  ],
+  "whyFunctions": "The formatters stay: they are what makes a surface recompute on screen without a model turn. The check-rule validators (required, regex, ...) go: they exist for a checks= argument this agent never writes.",
+  "excluded": {
+    "Modal": "the conversation is the modal; a surface that covers the chat hides the record",
+    "Tabs": "the two surfaces are the navigation; tabs inside one of them compete with it",
+    "Video": "no video in a health companion",
+    "AudioPlayer": "no audio in a health companion",
+    "Divider": "Column spacing already separates sections",
+    "Icon": "the health cards draw their own icons",
+    "Image": "a loose image on a health surface is a picture with no caption and no role",
+    "Card": "MetricCard, AdviceCard and SleepSummary are the cards",
+    "DateTimeInput": "times arrive as display strings ('23:40'), not dates"
+  }
+}

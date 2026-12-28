@@ -1,0 +1,33 @@
+{
+  "about": "The sleep report after log_sleep: every field bound to /health, so the host fills the card and keeps it current.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "inline-1",
+        "catalogId": "https://health-expert.dev/catalogs/a2ui-health/catalog.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": ["heading", "sleep"],
+            "align": "stretch"
+          },
+          {
+            "id": "heading",
+            "component": "Text",
+            "text": "### 睡眠报告"
+          },
+          {
+            "id": "sleep",
+            "component": "SleepSummary",
+            "bedtime": {"@path": "/health/bedtime"},
+            "wakeup": {"@path": "/health/wakeup"},
+            "duration": {"@path": "/health/sleepHours"},
+            "quality": {"@path": "/health/sleepQuality"}
+          }
+        ]
+      }
+    }
+  ]
+}

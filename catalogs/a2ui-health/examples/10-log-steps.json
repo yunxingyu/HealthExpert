@@ -1,0 +1,44 @@
+{
+  "about": "The first turn after '我今天走了 8432 步': a metric card shows the number bound to /health, and a button logs a quick value with one press.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "inline-1",
+        "catalogId": "https://health-expert.dev/catalogs/a2ui-health/catalog.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": ["card", "quick"],
+            "align": "stretch"
+          },
+          {
+            "id": "card",
+            "component": "MetricCard",
+            "label": "步数",
+            "value": {"@path": "/health/steps"},
+            "unit": "步"
+          },
+          {
+            "id": "quick",
+            "component": "Button",
+            "child": "quick_label",
+            "variant": "primary",
+            "action": {
+              "event": {
+                "name": "quickLog",
+                "context": {"kind": "steps", "value": 5000, "unit": "步"}
+              }
+            }
+          },
+          {
+            "id": "quick_label",
+            "component": "Text",
+            "text": "记 5000 步"
+          }
+        ]
+      }
+    }
+  ]
+}

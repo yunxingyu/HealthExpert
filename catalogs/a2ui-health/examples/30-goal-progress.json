@@ -1,0 +1,41 @@
+{
+  "about": "The goals as progress bars: current bound at /health, targets at /health/goals, so a logged metric moves the bars by data alone.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "inline-1",
+        "catalogId": "https://health-expert.dev/catalogs/a2ui-health/catalog.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": ["heading", "steps", "water"],
+            "align": "stretch"
+          },
+          {
+            "id": "heading",
+            "component": "Text",
+            "text": "### 今日目标"
+          },
+          {
+            "id": "steps",
+            "component": "GoalProgress",
+            "label": "步数目标",
+            "current": {"@path": "/health/steps"},
+            "target": {"@path": "/health/goals/steps"},
+            "unit": "步"
+          },
+          {
+            "id": "water",
+            "component": "GoalProgress",
+            "label": "饮水目标",
+            "current": {"@path": "/health/waterCups"},
+            "target": {"@path": "/health/goals/waterCups"},
+            "unit": "杯"
+          }
+        ]
+      }
+    }
+  ]
+}

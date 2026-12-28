@@ -1,0 +1,593 @@
+/* The app shell: header, chat, side panel, key gate, catalog view.
+   Colours come from the renderer's tokens (`--he-*`). */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--he-font);
+  background: var(--he-paper);
+  color: var(--he-ink);
+  line-height: 1.5;
+}
+
+.he-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--he-ink-muted);
+}
+
+/* -- shell ------------------------------------------------------------------ */
+
+.he-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.he-header {
+  display: flex;
+  align-items: center;
+  gap: var(--he-gap-lg);
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--he-line);
+  background: var(--he-surface);
+}
+
+.he-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.he-brand-mark {
+  color: var(--he-accent);
+  display: grid;
+  place-items: center;
+}
+
+.he-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.he-brand-name {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.he-brand-sub {
+  font-size: 0.72rem;
+  color: var(--he-ink-faint);
+}
+
+.he-tabs {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.he-tab {
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 6px 14px;
+  border-radius: 999px;
+  color: var(--he-ink-muted);
+  cursor: pointer;
+}
+
+.he-tab-active {
+  background: var(--he-accent-soft);
+  color: var(--he-accent-strong);
+}
+
+.he-header-tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.he-model,
+.he-theme {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 5px 8px;
+  border: 1px solid var(--he-line-strong);
+  border-radius: var(--he-radius-sm);
+  background: var(--he-surface);
+  color: var(--he-ink);
+}
+
+.he-key-button {
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border: 1px solid var(--he-line-strong);
+  border-radius: var(--he-radius-sm);
+  background: var(--he-surface);
+  color: var(--he-ink-muted);
+  cursor: pointer;
+}
+
+/* -- chat layout ------------------------------------------------------------ */
+
+.he-chat-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  flex: 1;
+  min-height: 0;
+}
+
+.he-chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px 28px;
+  overflow-y: auto;
+}
+
+.he-side {
+  border-left: 1px solid var(--he-line);
+  background: var(--he-surface);
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.he-home-title {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.he-home-empty {
+  color: var(--he-ink-faint);
+  font-size: 0.85rem;
+}
+
+.he-turns {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.he-bubble {
+  border-radius: var(--he-radius);
+  padding: 12px 16px;
+  font-size: 0.95rem;
+}
+
+.he-bubble-user {
+  align-self: flex-end;
+  background: var(--he-accent);
+  color: var(--he-accent-ink);
+  max-width: 80%;
+}
+
+.he-bubble-user p {
+  margin: 0;
+}
+
+.he-bubble-kind {
+  display: block;
+  font-size: 0.7rem;
+  opacity: 0.85;
+  margin-bottom: 2px;
+}
+
+.he-bubble-agent {
+  background: var(--he-surface);
+  border: 1px solid var(--he-line);
+  box-shadow: var(--he-shadow-sm);
+}
+
+.he-prose {
+  margin: 0 0 8px;
+  white-space: pre-wrap;
+}
+
+.he-prose:last-child {
+  margin-bottom: 0;
+}
+
+.he-thinking {
+  color: var(--he-ink-faint);
+  font-size: 0.85rem;
+  margin-left: 6px;
+}
+
+.he-tools {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--he-ink-muted);
+}
+
+.he-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.he-tool-name {
+  font-weight: 700;
+  color: var(--he-ink);
+}
+
+.he-tool-input,
+.he-tool-result {
+  font-family: var(--he-font-mono);
+  font-size: 0.72rem;
+  padding: 4px 8px;
+  background: var(--he-surface-2);
+  border-radius: var(--he-radius-sm);
+  overflow-x: auto;
+}
+
+.he-tool-error {
+  font-family: var(--he-font-mono);
+  font-size: 0.72rem;
+  padding: 4px 8px;
+  background: var(--he-critical-soft);
+  color: var(--he-critical);
+  border-radius: var(--he-radius-sm);
+}
+
+.he-retry {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--he-caution);
+}
+
+.he-error {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--he-critical);
+  background: var(--he-critical-soft);
+  border-radius: var(--he-radius-sm);
+  padding: 8px 10px;
+}
+
+/* -- openers ---------------------------------------------------------------- */
+
+.he-openers {
+  max-width: 640px;
+  margin: 12vh auto 0;
+  text-align: center;
+}
+
+.he-openers h1 {
+  margin: 0 0 6px;
+  font-size: 1.6rem;
+}
+
+.he-openers p {
+  color: var(--he-ink-muted);
+  margin: 0 0 24px;
+}
+
+.he-openers-grid {
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+
+.he-opener {
+  font: inherit;
+  padding: 12px 16px;
+  border: 1px solid var(--he-line-strong);
+  border-radius: var(--he-radius);
+  background: var(--he-surface);
+  color: var(--he-ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.he-opener:hover {
+  border-color: var(--he-accent);
+  box-shadow: var(--he-shadow-sm);
+}
+
+/* -- composer --------------------------------------------------------------- */
+
+.he-composer {
+  display: flex;
+  gap: 10px;
+  max-width: 760px;
+  margin: 18px auto 0;
+  width: 100%;
+  position: sticky;
+  bottom: 0;
+  background: var(--he-paper);
+  padding-top: 10px;
+}
+
+.he-composer-input {
+  flex: 1;
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 10px 14px;
+  border: 1px solid var(--he-line-strong);
+  border-radius: var(--he-radius);
+  background: var(--he-surface);
+  color: var(--he-ink);
+  resize: none;
+}
+
+.he-send {
+  font: inherit;
+  font-weight: 700;
+  padding: 0 20px;
+  border: none;
+  border-radius: var(--he-radius);
+  background: var(--he-accent);
+  color: var(--he-accent-ink);
+  cursor: pointer;
+}
+
+.he-send:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* -- footer ----------------------------------------------------------------- */
+
+.he-footer {
+  display: flex;
+  justify-content: space-between;
+  max-width: 760px;
+  margin: 10px auto 0;
+  width: 100%;
+  font-size: 0.75rem;
+  color: var(--he-ink-faint);
+}
+
+.he-footer-right {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.he-reset {
+  font: inherit;
+  font-size: 0.75rem;
+  border: none;
+  background: transparent;
+  color: var(--he-ink-faint);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+/* -- key gate --------------------------------------------------------------- */
+
+.he-gate {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 20px;
+}
+
+.he-gate-card {
+  width: min(440px, 100%);
+  background: var(--he-surface);
+  border: 1px solid var(--he-line);
+  border-radius: var(--he-radius-lg);
+  box-shadow: var(--he-shadow);
+  padding: 28px;
+}
+
+.he-gate-card h1 {
+  margin: 0 0 8px;
+}
+
+.he-gate-lede {
+  color: var(--he-ink-muted);
+  font-size: 0.9rem;
+  margin: 0 0 20px;
+}
+
+.he-gate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.he-gate-form label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--he-ink-muted);
+}
+
+.he-gate-form input {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--he-line-strong);
+  border-radius: var(--he-radius-sm);
+  background: var(--he-paper);
+  color: var(--he-ink);
+}
+
+.he-gate-submit {
+  font: inherit;
+  font-weight: 700;
+  padding: 10px;
+  border: none;
+  border-radius: var(--he-radius-sm);
+  background: var(--he-accent);
+  color: var(--he-accent-ink);
+  cursor: pointer;
+}
+
+.he-gate-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.he-gate-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0;
+  color: var(--he-ink-faint);
+  font-size: 0.8rem;
+}
+
+.he-gate-divider::before,
+.he-gate-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--he-line);
+}
+
+.he-gate-scripted {
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 10px;
+  width: 100%;
+  border: 1px dashed var(--he-line-strong);
+  border-radius: var(--he-radius-sm);
+  background: transparent;
+  color: var(--he-ink-muted);
+  cursor: pointer;
+}
+
+.he-gate-note {
+  margin: 16px 0 0;
+  font-size: 0.75rem;
+  color: var(--he-ink-faint);
+}
+
+/* -- catalog view ----------------------------------------------------------- */
+
+.he-catalog {
+  padding: 24px 28px;
+  overflow-y: auto;
+  max-width: 900px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.he-catalog-head h1 {
+  margin: 0 0 6px;
+}
+
+.he-catalog-head p {
+  color: var(--he-ink-muted);
+  margin: 0 0 20px;
+  max-width: 640px;
+}
+
+.he-catalog-section {
+  margin-bottom: 28px;
+}
+
+.he-catalog-section h2 {
+  font-size: 1rem;
+  margin: 0 0 12px;
+}
+
+.he-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+.he-example {
+  background: var(--he-surface);
+  border: 1px solid var(--he-line);
+  border-radius: var(--he-radius);
+  padding: 14px;
+}
+
+.he-example-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.he-example-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.he-example-express {
+  font: inherit;
+  font-size: 0.75rem;
+  border: 1px solid var(--he-line-strong);
+  border-radius: var(--he-radius-sm);
+  background: var(--he-surface);
+  color: var(--he-ink-muted);
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.he-express pre {
+  font-family: var(--he-font-mono);
+  font-size: 0.78rem;
+  background: var(--he-surface-2);
+  border-radius: var(--he-radius);
+  padding: 14px;
+  overflow-x: auto;
+}
+
+.he-component-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.he-component-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--he-surface);
+  border: 1px solid var(--he-line);
+  border-radius: var(--he-radius-sm);
+  padding: 8px 12px;
+  font-size: 0.85rem;
+}
+
+.he-component-name {
+  font-weight: 700;
+}
+
+.he-component-required {
+  color: var(--he-ink-faint);
+  font-size: 0.78rem;
+}
+
+/* -- surfaces ---------------------------------------------------------------- */
+
+.a2-surface {
+  margin: 6px 0;
+}
+
+@media (max-width: 900px) {
+  .he-chat-layout {
+    grid-template-columns: 1fr;
+  }
+  .he-side {
+    border-left: none;
+    border-top: 1px solid var(--he-line);
+  }
+}

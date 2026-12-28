@@ -1,0 +1,36 @@
+{
+  "name": "health-expert",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An AI health companion whose agent answers in A2UI: the model composes every surface, drawn by React from the same messages.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "workspaces": [
+    "renderers/react",
+    "apps/*"
+  ],
+  "scripts": {
+    "setup": "./scripts/setup.sh",
+    "dev:web": "npm run dev -w @health-expert/web",
+    "build": "npm run build -w @health-expert/renderer && npm run build -w @health-expert/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b renderers/react && tsc -p apps/web --noEmit",
+    "generate": "sh -c 'PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python; \"$PY\" scripts/build_skills.py'",
+    "check": "npm run check:skills",
+    "check:skills": "sh -c 'PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python; \"$PY\" scripts/build_skills.py --check'",
+    "lint": "npm run typecheck && ruff check apps/server scripts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "happy-dom": "^21.0.4",
+    "typescript": "^5.9.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "@a2ui/web_core": "0.15.0"
+  }
+}
