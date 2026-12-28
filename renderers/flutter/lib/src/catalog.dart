@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:a2ui_core/a2ui_core.dart';
 import 'package:a2ui_flutter/a2ui_flutter.dart';
 import 'package:a2ui_flutter/basic_catalog.dart';
+import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -90,8 +91,26 @@ CatalogImplementation createHealthCatalog(String catalogJson) {
 }
 
 /// The catalog document bundled with this package, as a ready catalog.
+///
+/// `cache: false` on purpose: `rootBundle` caches the Future of a cached
+/// `loadString`, and awaiting that same Future from a second `testWidgets`
+/// never completes (the Future belongs to the first test's fake-async zone).
+///
+/// A package asset is read under `packages/<package>/assets/...` from an app
+/// that depends on this package; inside the package's own tests the plain
+/// key is the one that exists.
 Future<CatalogImplementation> loadHealthCatalogBundle() async {
-  final String json = await rootBundle.loadString('assets/catalog.json');
+  const String asset = 'assets/catalog.json';
+  final String json;
+  try {
+    json = await rootBundle.loadString(
+      'packages/health_expert_renderer/$asset',
+      cache: false,
+    );
+  } on FlutterError {
+    final String fallback = await rootBundle.loadString(asset, cache: false);
+    return createHealthCatalog(fallback);
+  }
   return createHealthCatalog(json);
 }
 
