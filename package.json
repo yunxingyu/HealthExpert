@@ -17,8 +17,9 @@
     "test:watch": "vitest",
     "typecheck": "tsc -b renderers/react && tsc -p apps/web --noEmit",
     "generate": "sh -c 'PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python; \"$PY\" scripts/build_skills.py'",
-    "check": "npm run check:skills",
+    "check": "npm run check:skills && npm run check:flutter-catalog",
     "check:skills": "sh -c 'PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python; \"$PY\" scripts/build_skills.py --check'",
+    "check:flutter-catalog": "sh -c 'PY=.venv/Scripts/python.exe; [ -x \"$PY\" ] || PY=python; \"$PY\" scripts/sync_flutter_catalog.py --check'",
     "lint": "npm run typecheck && ruff check apps/server scripts"
   },
   "devDependencies": {
