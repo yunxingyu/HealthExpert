@@ -282,10 +282,6 @@ async def stream_interaction(
     model: str,
     messages: Sequence[dict[str, Any]],
     tools: Sequence[dict[str, Any]] | None = None,
-    #: "none" turns tool calls off for this request while [tools] stays in the
-    #: body — the way to make a model that keeps calling a fabricated tool
-    #: write its answer as text instead.
-    tool_choice: str | None = None,
     base_url: str | None = None,
     #: Injectable so a test can drive the whole loop off a scripted stream.
     client: Any | None = None,
@@ -313,8 +309,6 @@ async def stream_interaction(
     }
     if tools:
         body["tools"] = [dict(tool) for tool in tools]
-        if tool_choice is not None:
-            body["tool_choice"] = tool_choice
 
     result = InteractionResult()
     # Tool calls are addressed by index, and a call's arguments arrive across

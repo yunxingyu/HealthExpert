@@ -33,7 +33,7 @@ from ..brain import data
 from ..brain import health as model
 from ..brain.inbound import RendererError, SurfaceAction
 from ..brain.skills import build_prompt_parts
-from ..brain.tools import TOOL_NAMES, TOOLS, ToolContext, run_tool
+from ..brain.tools import TOOLS, ToolContext, run_tool
 from ..brain.ui import Canvas, Drawing, surface_of
 from ..deepseek import (
     describe_api_error,
@@ -107,6 +107,36 @@ def _say(text: str) -> dict[str, Any]:
     return {"role": "user", "content": text}
 
 
+def _a2ui_tool_block(args: Any) -> str | None:
+    """A made-up `a2ui` tool call's arguments, as the Express block they are.
+
+    DeepSeek, asked to draw an A2UI block, sometimes calls a tool named
+    `a2ui` instead of writing the block in its reply. Its JSON arguments are
+    the block's statements: `surface` names the surface to draw into and every
+    other key is one `name = Expression` line, in order. No arguments, or a
+    shape that is not that, gives None.
+    """
+    if not isinstance(args, dict) or not args:
+        return None
+    lines: list[str] = []
+    surface = args.get("surface")
+    if isinstance(surface, str) and surface.strip():
+        lines.append(f"surface({json.dumps(surface.strip(), ensure_ascii=False)})")
+    assignments = 0
+    for key, value in args.items():
+        if key == "surface":
+            continue
+        if not isinstance(key, str) or not key.isidentifier():
+            return None
+        if not isinstance(value, str):
+            return None
+        lines.append(f"{key} = {value}")
+        assignments += 1
+    if assignments == 0:
+        return None
+    return "\n".join(lines)
+
+
 async def run_turn(request: TurnRequest) -> AsyncIterator[dict[str, Any]]:
     """Runs one turn, yielding transport events as they happen."""
     today = _today(request.client_hints)
@@ -164,10 +194,6 @@ async def run_turn(request: TurnRequest) -> AsyncIterator[dict[str, Any]]:
     ]
     stop_reason: str | None = None
     told_rejected = False
-    #: Set once the model calls a tool that does not exist: the rest of the
-    #: turn sends tool_choice="none", so it must write its <a2ui> block as
-    #: text instead of calling the fabricated tool again.
-    tools_off = False
 
     for round_index in range(MAX_TOOL_ROUNDS):
         drawing = Drawing(canvas, request.surface_id, values)
@@ -211,7 +237,6 @@ async def run_turn(request: TurnRequest) -> AsyncIterator[dict[str, Any]]:
                 model=request.model,
                 messages=messages,
                 tools=TOOLS,
-                tool_choice="none" if tools_off else None,
                 client=request.client,
             ):
                 if event["type"] == "text":
@@ -276,9 +301,26 @@ async def run_turn(request: TurnRequest) -> AsyncIterator[dict[str, Any]]:
             }
             began_tool = time.perf_counter()
             before = json.dumps(record, sort_keys=True, default=str)
-            output, is_error = await run_tool(call.name, call.args, context)
-            if call.name not in TOOL_NAMES:
-                tools_off = True
+            if call.name == "a2ui" and (block := _a2ui_tool_block(call.args)):
+                # The arguments are the block's statements: draw them through
+                # the same Drawing an <a2ui> block in the reply text goes
+                # through, so validation, refusals and retries are identical.
+                whole = Drawing(canvas, request.surface_id, values)
+                placed = list(
+                    read(
+                        whole.feed(f"<a2ui>\n{block}\n</a2ui>") + whole.close(),
+                        reading=whole,
+                    )
+                )
+                for out in placed:
+                    yield out
+                refused = [o for o in placed if o.get("type") == "ui_error"]
+                if refused:
+                    output, is_error = {"error": refused[0]["message"]}, True
+                else:
+                    output, is_error = {"drawn": True}, False
+            else:
+                output, is_error = await run_tool(call.name, call.args, context)
             marks[f"tool:{call.name}"] = round(
                 (time.perf_counter() - began_tool) * 1000, 1
             )

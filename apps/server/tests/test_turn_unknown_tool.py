@@ -8,6 +8,7 @@ until the round limit.
 
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 from typing import Any
 
@@ -32,8 +33,9 @@ def _call(index: int, id: str, name: str, arguments: str) -> SimpleNamespace:
 
 
 class _Completions:
-    def __init__(self) -> None:
+    def __init__(self, a2ui_args: str = "{}") -> None:
         self.requests: list[dict[str, Any]] = []
+        self.a2ui_args = a2ui_args
 
     def create(self, **body: Any):
         self.requests.append(body)
@@ -48,7 +50,7 @@ class _Completions:
             return
         yield _chunk(
             content="8432 步已经记下了。",
-            tool_calls=[_call(0, "call_a2ui", "a2ui", "{}")],
+            tool_calls=[_call(0, "call_a2ui", "a2ui", self.a2ui_args)],
             finish_reason="tool_calls",
         )
 
@@ -80,12 +82,43 @@ async def test_an_unknown_tool_call_is_answered_with_an_error_the_model_can_fix(
     # The model saw the error and corrected in the next round: two requests,
     # no six-round march, no error event.
     assert len(completions.requests) == 2
-    assert "tool_choice" not in completions.requests[0]
-    # After an unknown tool call the next round cannot call tools at all:
-    # the model has to write its <a2ui> block in the reply text.
-    assert completions.requests[1].get("tool_choice") == "none"
+    assert all("tool_choice" not in body for body in completions.requests)
     tool_messages = [
         m for m in completions.requests[1]["messages"] if m.get("role") == "tool"
     ]
     assert "Unknown tool 'a2ui'" in tool_messages[-1]["content"]
+    assert not any(e["type"] == "error" for e in events)
+
+
+@pytest.mark.asyncio
+async def test_an_a2ui_tool_call_with_dsl_arguments_draws_its_block():
+    dsl = {
+        "surface": "inline-1",
+        "root": 'Column([heading, note], _, "stretch")',
+        "heading": 'Text("### 心率 100 bpm")',
+        "note": 'AdviceCard("慢呼吸", "吸气 4 秒、呼气 6 秒。", "健康")',
+    }
+    completions = _Completions(a2ui_args=json.dumps(dsl, ensure_ascii=False))
+    request = TurnRequest(
+        api_key="test-key",
+        model="deepseek-chat",
+        message="目前心率达到100，有何建议",
+        canvas=Canvas(),
+        client=_Client(completions),
+    )
+
+    events = [event async for event in run_turn(request)]
+
+    results = [e for e in events if e["type"] == "tool_result"]
+    assert results[0]["name"] == "a2ui"
+    assert results[0]["isError"] is False
+    ui = [e for e in events if e["type"] == "ui"]
+    assert ui and ui[0]["surfaceId"] == "inline-1"
+    assert any(
+        "### 心率 100 bpm" in json.dumps(m, ensure_ascii=False)
+        for e in ui
+        for m in e["messages"]
+    )
+    # Tools stay enabled: no request carried tool_choice.
+    assert all("tool_choice" not in body for body in completions.requests)
     assert not any(e["type"] == "error" for e in events)
