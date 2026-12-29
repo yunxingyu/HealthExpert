@@ -186,10 +186,28 @@ async def _run(
         return {"set": {metric: value}, "progress": model.progress(context.health)}
 
 
+#: Every name [TOOLS] declares.
+TOOL_NAMES: frozenset[str] = frozenset(
+    tool["function"]["name"] for tool in TOOLS
+)
+
+
 async def run_tool(
     name: str, args: dict[str, Any], context: ToolContext
 ) -> tuple[Any, bool]:
     """Runs one tool call. Never raises: a thrown tool is a dead turn."""
+    if name not in TOOL_NAMES:
+        # A model told to draw a card sometimes calls a made-up tool (such as
+        # `a2ui`) instead of writing the `<a2ui>` block. Answer with an error
+        # it can act on; a silent null just makes it call again for six rounds.
+        return {
+            "error": (
+                f"Unknown tool {name!r}. The only tools are"
+                f" {', '.join(sorted(TOOL_NAMES))}. To draw the interface, do"
+                " not call a tool: write the <a2ui>...</a2ui> block in your"
+                " reply text."
+            )
+        }, True
     try:
         return await _run(name, args or {}, context), False
     except Exception as error:  # noqa: BLE001 - the message is what the model gets
