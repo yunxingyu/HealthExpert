@@ -33,8 +33,8 @@ from ..brain import data
 from ..brain import health as model
 from ..brain.inbound import RendererError, SurfaceAction
 from ..brain.skills import build_prompt_parts
-from ..brain.tools import TOOLS, ToolContext, run_tool
-from ..brain.ui import Canvas, Drawing, surface_of
+from ..brain.tools import TOOL_NAMES, TOOLS, ToolContext, run_tool
+from ..brain.ui import Canvas, Drawing, DsmlGate, surface_of
 from ..deepseek import (
     describe_api_error,
     stream_interaction,
@@ -194,9 +194,14 @@ async def run_turn(request: TurnRequest) -> AsyncIterator[dict[str, Any]]:
     ]
     stop_reason: str | None = None
     told_rejected = False
+    #: Set once the model calls a tool that does not exist: the rest of the
+    #: turn sends tool_choice="none", so it cannot keep calling it. DeepSeek
+    #: then sometimes leaks its tool-call markup as text; DsmlGate handles it.
+    tools_off = False
 
     for round_index in range(MAX_TOOL_ROUNDS):
         drawing = Drawing(canvas, request.surface_id, values)
+        dsml = DsmlGate()
         rejected: tuple[str, str] | None = None
         round_said = ""
 
@@ -237,17 +242,22 @@ async def run_turn(request: TurnRequest) -> AsyncIterator[dict[str, Any]]:
                 model=request.model,
                 messages=messages,
                 tools=TOOLS,
+                tool_choice="none" if tools_off else None,
                 client=request.client,
             ):
                 if event["type"] == "text":
-                    for out in read(drawing.feed(event["delta"])):
-                        yield out
+                    for piece in dsml.feed(event["delta"]):
+                        for out in read(drawing.feed(piece)):
+                            yield out
                 elif event["type"] == "result":
                     result = event["result"]
         except Exception as error:  # noqa: BLE001 - every failure gets a sentence
             failure = error
 
         # What arrived before a failure is still on screen and still usable.
+        for piece in dsml.flush():
+            for out in read(drawing.feed(piece)):
+                yield out
         for out in read(drawing.close()):
             yield out
 
@@ -321,6 +331,8 @@ async def run_turn(request: TurnRequest) -> AsyncIterator[dict[str, Any]]:
                     output, is_error = {"drawn": True}, False
             else:
                 output, is_error = await run_tool(call.name, call.args, context)
+                if call.name not in TOOL_NAMES:
+                    tools_off = True
             marks[f"tool:{call.name}"] = round(
                 (time.perf_counter() - began_tool) * 1000, 1
             )

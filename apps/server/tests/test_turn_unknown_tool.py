@@ -82,7 +82,10 @@ async def test_an_unknown_tool_call_is_answered_with_an_error_the_model_can_fix(
     # The model saw the error and corrected in the next round: two requests,
     # no six-round march, no error event.
     assert len(completions.requests) == 2
-    assert all("tool_choice" not in body for body in completions.requests)
+    assert "tool_choice" not in completions.requests[0]
+    # After an unknown tool call the next round cannot call tools at all:
+    # the model has to write its <a2ui> block in the reply text.
+    assert completions.requests[1].get("tool_choice") == "none"
     tool_messages = [
         m for m in completions.requests[1]["messages"] if m.get("role") == "tool"
     ]
@@ -121,4 +124,57 @@ async def test_an_a2ui_tool_call_with_dsl_arguments_draws_its_block():
     )
     # Tools stay enabled: no request carried tool_choice.
     assert all("tool_choice" not in body for body in completions.requests)
+    assert not any(e["type"] == "error" for e in events)
+
+
+LEAKED_A2UI = (
+    "\n\n<\uFF5C\uFF5CDSML\uFF5C\uFF5C calls>\n"
+    '<\uFF5C\uFF5CDSML\uFF5C\uFF5C invoke name="a2ui">\n'
+    'surface("inline-1")\n'
+    'root = Column([heading, tip], _, "stretch")\n'
+    'heading = Text("### 心率 100 bpm")\n'
+    'tip = AdviceCard("慢呼吸", "吸气 4 秒、呼气 6 秒。", "健康")\n'
+    "</\uFF5C\uFF5CDSML\uFF5C\uFF5C invoke>\n"
+    "</\uFF5C\uFF5CDSML\uFF5C\uFF5C calls>"
+)
+
+
+class _LeakCompletions(_Completions):
+    async def _stream(self, body: dict[str, Any]):
+        if body["messages"][-1].get("role") != "tool":
+            yield _chunk(
+                content="8432 步已经记下了。",
+                tool_calls=[_call(0, "call_a2ui", "a2ui", "{}")],
+                finish_reason="tool_calls",
+            )
+            return
+        text = "先看看。\n" + LEAKED_A2UI
+        for i in range(0, len(text), 7):
+            yield _chunk(content=text[i : i + 7])
+        yield _chunk(finish_reason="stop")
+
+
+@pytest.mark.asyncio
+async def test_a_leaked_dsml_drawing_is_drawn_and_kept_out_of_the_text():
+    completions = _LeakCompletions()
+    request = TurnRequest(
+        api_key="test-key",
+        model="deepseek-chat",
+        message="目前心率达到100，有何建议",
+        canvas=Canvas(),
+        client=_Client(completions),
+    )
+
+    events = [event async for event in run_turn(request)]
+
+    ui = [e for e in events if e["type"] == "ui"]
+    assert ui and ui[0]["surfaceId"] == "inline-1"
+    assert any(
+        "### 心率 100 bpm" in json.dumps(m, ensure_ascii=False)
+        for e in ui
+        for m in e["messages"]
+    )
+    text = "".join(e["delta"] for e in events if e["type"] == "text")
+    assert "DSML" not in text
+    assert "先看看。" in text
     assert not any(e["type"] == "error" for e in events)

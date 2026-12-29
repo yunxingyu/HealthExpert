@@ -129,3 +129,42 @@ def test_errors_get_sentences():
 def test_describe_api_error_keeps_retryable_flag():
     described = describe_api_error(DeepSeekError("busy", 429, True))
     assert described == {"type": "error", "message": "busy", "retryable": True}
+
+
+@pytest.mark.asyncio
+async def test_tool_choice_is_forwarded_only_when_given():
+    from types import SimpleNamespace
+
+    seen: list[dict] = []
+
+    class Completions:
+        def create(self, **body):
+            seen.append(body)
+
+            async def stream():
+                if False:
+                    yield None
+
+            return stream()
+
+    client = SimpleNamespace(chat=SimpleNamespace(completions=Completions()))
+    tools = [{"type": "function", "function": {"name": "x", "parameters": {}}}]
+
+    await collect(
+        stream_interaction(
+            api_key="k",
+            model="m",
+            messages=[],
+            tools=tools,
+            tool_choice="none",
+            client=client,
+        )
+    )
+    assert seen[0]["tool_choice"] == "none"
+
+    await collect(
+        stream_interaction(
+            api_key="k", model="m", messages=[], tools=tools, client=client
+        )
+    )
+    assert "tool_choice" not in seen[1]

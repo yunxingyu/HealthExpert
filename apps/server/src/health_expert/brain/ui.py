@@ -578,10 +578,141 @@ class FenceGate:
         return tail, []
 
 
+#: DeepSeek's leaked tool-call markup: `<｜｜DSML｜｜ calls>` and friends,
+#: where the bar is the fullwidth vertical line (U+FF5C).
+_DSML_TAG = re.compile(r"<\s*(/)?\s*\uFF5C{1,2}\s*DSML\s*\uFF5C{1,2}\s*([^>]*)>")
+_DSML_CLOSE_INVOKE = re.compile(
+    r"<\s*/\s*\uFF5C{1,2}\s*DSML\s*\uFF5C{1,2}\s*invoke\s*>"
+)
+_DSML_INVOKE_A2UI = re.compile(r"""name\s*=\s*(?:"a2ui"|'a2ui')""")
+
+
+def _could_start_dsml(tail: str) -> bool:
+    """Whether [tail], which starts with `<`, may still grow into a DSML tag."""
+    if not tail.startswith("<"):
+        return False
+    rest = tail[1:].removeprefix("/").lstrip(" ")
+    bars = 0
+    while bars < len(rest) and rest[bars] == "\uFF5C":
+        bars += 1
+    if bars > 2:
+        return False
+    rest = rest[bars:].lstrip(" ")
+    if not rest:
+        return True
+    if len(rest) >= 4:
+        if not rest.startswith("DSML"):
+            return False
+        return ">" not in rest[4:]
+    return "DSML".startswith(rest)
+
+
+class DsmlGate:
+    """Drops DeepSeek's leaked tool-call markup (DSML) from streamed text.
+
+    With tool calls disabled for a round (`tool_choice="none"`), DeepSeek
+    V3.2+ sometimes writes its internal tool-call markup into the reply text
+    instead of calling a tool:
+
+        <｜｜DSML｜｜ calls>
+        <｜｜DSML｜｜ invoke name="a2ui">
+        surface("inline-5")
+        root = Text("...")
+        </｜｜DSML｜｜ invoke>
+        </｜｜DSML｜｜ calls>
+
+    The markup is not for the person to read: it is dropped. An `a2ui`
+    invoke's body is the Express block the model meant to write, so it is
+    handed on as an <a2ui> block for the normal Drawing to validate and draw.
+    """
+
+    def __init__(self) -> None:
+        self._buf = ""
+        self._capture: list[str] | None = None
+        self._in_dsml = False
+
+    def feed(self, delta: str) -> list[str]:
+        self._buf += delta
+        out: list[str] = []
+        while self._buf:
+            if self._capture is not None:
+                found = _DSML_CLOSE_INVOKE.search(self._buf)
+                if found is None:
+                    hold = self._tail_to_hold()
+                    take = len(self._buf) - hold
+                    if take <= 0:
+                        break
+                    self._capture.append(self._buf[:take])
+                    self._buf = self._buf[take:]
+                    break
+                self._capture.append(self._buf[: found.start()])
+                body = "".join(self._capture).strip()
+                self._capture = None
+                self._buf = self._buf[found.end() :]
+                if body:
+                    out.append(f"<a2ui>\n{body}\n</a2ui>")
+                continue
+            match = _DSML_TAG.search(self._buf)
+            if match is not None:
+                before = self._buf[: match.start()]
+                if before and not self._in_dsml:
+                    out.append(before)
+                self._buf = self._buf[match.end() :]
+                self._tag(match)
+                continue
+            hold = self._tail_to_hold()
+            take = len(self._buf) - hold
+            if take > 0:
+                if not self._in_dsml:
+                    out.append(self._buf[:take])
+                self._buf = self._buf[take:]
+            break
+        return out
+
+    def flush(self) -> list[str]:
+        out: list[str] = []
+        buf, self._buf = self._buf, ""
+        if self._capture is not None:
+            body = ("".join(self._capture) + buf).strip()
+            self._capture = None
+            if body:
+                out.append(f"<a2ui>\n{body}\n</a2ui>")
+            return out
+        if not self._in_dsml:
+            index = buf.rfind("<")
+            if index >= 0 and _could_start_dsml(buf[index:]):
+                buf = buf[:index]  # an incomplete DSML tag at the very end
+            if buf:
+                out.append(buf)
+        return out
+
+    def _tail_to_hold(self) -> int:
+        """How many trailing characters might still become a DSML tag."""
+        index = self._buf.rfind("<")
+        if index < 0:
+            return 0
+        return len(self._buf) - index if _could_start_dsml(self._buf[index:]) else 0
+
+    def _tag(self, match: re.Match[str]) -> None:
+        closing = match.group(1) is not None
+        words = match.group(2).strip().split(None, 1)
+        name = words[0].lower() if words else ""
+        attrs = words[1] if len(words) > 1 else ""
+        if closing:
+            if name in ("invoke", "calls") and self._capture is None:
+                self._in_dsml = False
+            return
+        if name in ("calls", "invoke"):
+            self._in_dsml = True
+        if name == "invoke" and _DSML_INVOKE_A2UI.search(attrs):
+            self._capture = []
+
+
 __all__ = [
     "STANDING_SURFACES",
     "Canvas",
     "Drawing",
+    "DsmlGate",
     "FenceGate",
     "delete_surface",
     "surface_of",
