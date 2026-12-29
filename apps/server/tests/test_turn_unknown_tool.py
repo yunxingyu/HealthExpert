@@ -80,6 +80,10 @@ async def test_an_unknown_tool_call_is_answered_with_an_error_the_model_can_fix(
     # The model saw the error and corrected in the next round: two requests,
     # no six-round march, no error event.
     assert len(completions.requests) == 2
+    assert "tool_choice" not in completions.requests[0]
+    # After an unknown tool call the next round cannot call tools at all:
+    # the model has to write its <a2ui> block in the reply text.
+    assert completions.requests[1].get("tool_choice") == "none"
     tool_messages = [
         m for m in completions.requests[1]["messages"] if m.get("role") == "tool"
     ]

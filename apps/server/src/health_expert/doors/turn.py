@@ -33,7 +33,7 @@ from ..brain import data
 from ..brain import health as model
 from ..brain.inbound import RendererError, SurfaceAction
 from ..brain.skills import build_prompt_parts
-from ..brain.tools import TOOLS, ToolContext, run_tool
+from ..brain.tools import TOOL_NAMES, TOOLS, ToolContext, run_tool
 from ..brain.ui import Canvas, Drawing, surface_of
 from ..deepseek import (
     describe_api_error,
@@ -164,6 +164,10 @@ async def run_turn(request: TurnRequest) -> AsyncIterator[dict[str, Any]]:
     ]
     stop_reason: str | None = None
     told_rejected = False
+    #: Set once the model calls a tool that does not exist: the rest of the
+    #: turn sends tool_choice="none", so it must write its <a2ui> block as
+    #: text instead of calling the fabricated tool again.
+    tools_off = False
 
     for round_index in range(MAX_TOOL_ROUNDS):
         drawing = Drawing(canvas, request.surface_id, values)
@@ -207,6 +211,7 @@ async def run_turn(request: TurnRequest) -> AsyncIterator[dict[str, Any]]:
                 model=request.model,
                 messages=messages,
                 tools=TOOLS,
+                tool_choice="none" if tools_off else None,
                 client=request.client,
             ):
                 if event["type"] == "text":
@@ -272,6 +277,8 @@ async def run_turn(request: TurnRequest) -> AsyncIterator[dict[str, Any]]:
             began_tool = time.perf_counter()
             before = json.dumps(record, sort_keys=True, default=str)
             output, is_error = await run_tool(call.name, call.args, context)
+            if call.name not in TOOL_NAMES:
+                tools_off = True
             marks[f"tool:{call.name}"] = round(
                 (time.perf_counter() - began_tool) * 1000, 1
             )

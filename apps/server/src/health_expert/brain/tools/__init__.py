@@ -6,6 +6,6 @@ and `run_tool` is the dispatch over the names. They are deliberately in one
 file so a name cannot appear in one and not the other.
 """
 
-from .run import TOOLS, ToolContext, run_tool
+from .run import TOOL_NAMES, TOOLS, ToolContext, run_tool
 
-__all__ = ["TOOLS", "ToolContext", "run_tool"]
+__all__ = ["TOOLS", "TOOL_NAMES", "ToolContext", "run_tool"]
