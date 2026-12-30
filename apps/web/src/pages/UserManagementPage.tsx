@@ -20,6 +20,7 @@ import {Modal} from '../components/Modal.js';
 import {useAuthStore} from '../stores/authStore.js';
 import type {MembershipLevel} from '../types.js';
 import {levelLabel} from '../utils/membership.js';
+import {formatDateTime} from '../utils/time.js';
 
 function detailFrom(data: unknown): string | undefined {
   if (!data || typeof data !== 'object' || !('detail' in data)) return undefined;
@@ -44,16 +45,6 @@ function detailFrom(data: unknown): string | undefined {
 function errorMessage(error: unknown, fallback: string): string {
   const response = (error as {response?: {data?: unknown}} | null | undefined)?.response;
   return detailFrom(response?.data) ?? fallback;
-}
-
-function formatDateTime(value: string | null | undefined): string {
-  if (!value) return '';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  const pad = (part: number) => String(part).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(
-    date.getHours(),
-  )}:${pad(date.getMinutes())}`;
 }
 
 function roleLabel(role: User['role']): string {
