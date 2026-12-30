@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 import pytest_asyncio
 from health_expert import security
 from health_expert.database import Base, get_db
+from health_expert.doors.guard import LOGIN_ATTEMPTS
 from health_expert.doors.http import app
 from health_expert.models import User
 from httpx import ASGITransport, AsyncClient
@@ -36,12 +37,14 @@ async def client(sessionmaker):
             yield session
 
     app.dependency_overrides[get_db] = _get_db
+    LOGIN_ATTEMPTS.reset()
     transport = ASGITransport(app=app)
     try:
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             yield client
     finally:
         app.dependency_overrides.pop(get_db, None)
+        LOGIN_ATTEMPTS.reset()
 
 
 @pytest_asyncio.fixture

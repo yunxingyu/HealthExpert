@@ -82,3 +82,57 @@ LIMITED = (
     "This demo's shared key has reached its limit for now. Add your own DeepSeek "
     "key (it stays in your browser) to keep going."
 )
+
+
+_MAX_LOGIN_ACCOUNTS = 10_000
+
+
+class LoginAttempts:
+    """A sliding window of failed logins per username, in this process's memory.
+
+    Once `max_attempts` failures land inside `window_seconds`, that username
+    is refused before the database is touched. A successful login clears the
+    record, so one typo does not count forever.
+    """
+
+    def __init__(self, max_attempts: int = 10, window_seconds: float = 300.0) -> None:
+        self.max_attempts = max_attempts
+        self.window_seconds = window_seconds
+        self._failures: dict[str, deque[float]] = {}
+        self._lock = threading.Lock()
+
+    def _live(self, username: str, moment: float) -> deque[float]:
+        stamps = self._failures.get(username)
+        if stamps is None:
+            return deque()
+        while stamps and moment - stamps[0] > self.window_seconds:
+            stamps.popleft()
+        if not stamps:
+            self._failures.pop(username, None)
+        return stamps
+
+    def blocked(self, username: str) -> bool:
+        with self._lock:
+            return len(self._live(username, time.monotonic())) >= self.max_attempts
+
+    def record_failure(self, username: str) -> None:
+        moment = time.monotonic()
+        with self._lock:
+            if len(self._failures) > _MAX_LOGIN_ACCOUNTS:
+                self._failures.clear()
+            stamps = self._live(username, moment)
+            if not stamps:
+                stamps = deque()
+                self._failures[username] = stamps
+            stamps.append(moment)
+
+    def clear(self, username: str) -> None:
+        with self._lock:
+            self._failures.pop(username, None)
+
+    def reset(self) -> None:
+        with self._lock:
+            self._failures.clear()
+
+
+LOGIN_ATTEMPTS = LoginAttempts()

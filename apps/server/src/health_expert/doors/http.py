@@ -37,6 +37,7 @@ from ..brain.skills import describe_all_skills
 from ..brain.ui import STANDING_SURFACES
 from ..sessions import SessionStore
 from . import guard
+from .api.router import api_router
 from .settings import DEFAULT_MODEL, _today
 from .turn import TurnRequest, TurnResult, run_turn, ui_events
 
@@ -87,6 +88,7 @@ def _shared_key_refused(request: Any, own_key: str) -> bool:
 
 
 app = FastAPI(title="HealthExpert", docs_url=None, redoc_url=None)
+app.include_router(api_router, prefix="/api")
 
 
 def _no_store(payload: Any, status: int = 200) -> JSONResponse:
