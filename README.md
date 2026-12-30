@@ -96,7 +96,12 @@ pip install -e "apps/server[postgres]"
 export DATABASE_URL=postgresql+psycopg://user:pass@host:5432/health_expert
 ```
 
-全部配置项示例见 `.env.example`（复制为 `.env` 或直接设环境变量）。
+配置项示例见 `.env.example`：数据库与账号相关的六项（`DATABASE_URL`、
+`SECRET_KEY`、`ACCESS_TOKEN_EXPIRE_MINUTES`、`ADMIN_*`）由 pydantic-settings
+读取，可放进仓库根 `.env`（复制 `.env.example` 为 `.env`）或直接设环境变量；
+`DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL`、`DEFAULT_MODEL`、`PORT`、
+`PUBLIC_NAME`、`SHARED_KEY_TURNS_PER_HOUR` 只从进程环境读取，需 `export`
+（服务器不读 `.env` 里的这些项，`quickstart.sh` 也不会加载 `.env`）。
 
 ## 约定
 

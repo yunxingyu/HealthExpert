@@ -34,7 +34,7 @@ Flutter 客户端 (a2ui_core/            ─────────────
 
 ```
 apps/server/
-├── alembic.ini / alembic/   数据库迁移（异步 env，versions/0001_create_users.py）
+├── alembic.ini / alembic/   数据库迁移（同步 env，启动时经 asyncio.to_thread 调用；versions/0001_create_users.py）
 └── src/health_expert/
     ├── config.py    pydantic-settings：DATABASE_URL（默认 SQLite）、SECRET_KEY、
     │                ACCESS_TOKEN_EXPIRE_MINUTES、ADMIN_USERNAME/PASSWORD/EMAIL
