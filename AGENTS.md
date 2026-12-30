@@ -71,7 +71,8 @@ travel-a2ui（见 README 与 docs/architecture.md）。
   `models/user.py`、`schemas/user.py`、`doors/deps.py`（`get_current_user` /
   `require_admin` / `require_membership`）、`doors/api/`（`auth.py` 注册/登录/
   me/自选会员，`users.py` 管理接口）。默认管理员只在没有可用管理员时种子创建；
-  登录失败按用户名限流（5 分钟 10 次，进程内 `guard.LoginAttempts`，超限 429）。
+  登录失败按用户名限流（5 分钟 10 次，进程内 `guard.LoginAttempts`，超限 429）；
+  注册按来源地址限流（每小时 30 次，`REGISTER_PER_HOUR` 可调，超限 429）。
   管理员不变量：不能禁用/删除/降级自己，不能移除最后一个可用管理员。每次请求
   按 token 里的用户 id 查库，禁用或软删除立即生效（401）。
 - **会员等级。** `brain/membership.py`（纯领域）：`free` 普通会员 rank 0、
@@ -90,7 +91,9 @@ travel-a2ui（见 README 与 docs/architecture.md）。
   `/api/meta` 增加 `membershipLevels`；`/api/meta`、`/api/catalog`、
   `/api/express`、`/api/healthz` 仍公开。
 - **Key 不进仓库。** DeepSeek Key 放环境变量或浏览器；浏览器/Flutter 按账号
-  存为 `health-expert:key:<userId>`（旧的全局 `health-expert:key` 不再读取），
-  登录态存 `health-expert:token` / `health-expert:user`。Web 的 axios 拦截器与
-  `authorizedFetch` 在任何 401 时登出并跳 `/login`；Flutter 对话流收到 401 产出
-  `AuthExpiredEvent` 回到登录页，启动时 `fetchMe` 只有 401/403 才清除 token。
+  存为 `health-expert:key:<userId>`（旧的全局 `health-expert:key` 不再读取）。
+  登录态：Web 在 localStorage 存 `health-expert:token` 与 `health-expert:user`；
+  Flutter 只存 `health-expert:token`，用户信息启动时经 `/api/auth/me` 取回。
+  Web 的 axios 拦截器与 `authorizedFetch` 在任何 401 时登出并跳 `/login`；
+  Flutter 对话流收到 401 产出 `AuthExpiredEvent` 回到登录页，启动时 `fetchMe`
+  只有 401/403 才清除 token。

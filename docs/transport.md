@@ -7,7 +7,9 @@ createSurface / updateComponents / updateDataModel / deleteSurface。
 `/api/chat`、`GET /api/session`、`POST /api/session/reset` 需要请求头
 `Authorization: Bearer <JWT>`（JWT 来自 `/api/auth/login` 或
 `/api/auth/register`）。`/api/meta`、`/api/catalog`、`/api/express`、
-`/api/healthz` 保持公开。错误响应为 JSON `{"detail": …}`。
+`/api/healthz` 保持公开。错误响应通常为 JSON `{"detail": …}`（字段校验 422 为
+FastAPI 的 `detail` 列表）；例外：`/api/express` 解编译失败 422 与未匹配的 API
+路径 404 使用 `{"error": …}`。
 
 ## 请求（POST /api/chat）
 
@@ -36,7 +38,8 @@ createSurface / updateComponents / updateDataModel / deleteSurface。
 其他用户携带同一 `sessionId` 请求 `/api/chat`、`GET /api/session` 或
 `POST /api/session/reset` 返回 403
 `{"detail": "This session belongs to another user"}`。缺少 `apiKey` 且服务器
-未配置 `DEEPSEEK_API_KEY` 时返回 401；服务器共享 Key 超出限流返回 429。
+未配置有效的 `DEEPSEEK_API_KEY`（空白视为未配置）时返回 400；服务器共享 Key
+超出限流返回 429。这些都不是 401，不会触发客户端登出。
 
 ## 事件（SSE，每行 `data: {…}`）
 
@@ -89,7 +92,7 @@ is_active, created_at, last_login_at}`（不含密码哈希）。
 
 | 方法与路径 | 鉴权 | 请求体 | 成功 | 错误 |
 | --- | --- | --- | --- | --- |
-| `POST /api/auth/register` | 公开 | `{username, password, display_name?}` | 201 `TokenResponse`（注册即登录；角色 `user`、等级 `free`） | 400 用户名为空或密码不合规（至少 6 位、最多 72 字节）；409 用户名已存在；422 字段校验失败 |
+| `POST /api/auth/register` | 公开 | `{username, password, display_name?}` | 201 `TokenResponse`（注册即登录；角色 `user`、等级 `free`） | 400 用户名为空或密码不合规（至少 6 位、最多 72 字节）；409 用户名已存在；422 字段校验失败；429 同一来源地址每小时注册次数超限（默认 30，`REGISTER_PER_HOUR` 可调） |
 | `POST /api/auth/login` | 公开 | `{username, password}` | 200 `TokenResponse` | 401 `Invalid credentials`；403 `Account deleted` / `Account disabled`；429 同一用户名 5 分钟内失败 10 次 |
 | `GET /api/auth/me` | Bearer | — | 200 `UserResponse` | 401 |
 | `PATCH /api/auth/me/membership` | Bearer | `{membership_level}` | 200 更新后的 `UserResponse`（任何登录用户可把自己的等级切到任一合法等级） | 422 未知等级 |
@@ -102,7 +105,7 @@ token 无效 401，非管理员 403 `Admin access required`。
 | 方法与路径 | 请求体 | 成功 | 错误 |
 | --- | --- | --- | --- |
 | `GET /api/users` | — | 200 未删除用户列表（按 `created_at`、`username` 升序） | 401 / 403 |
-| `POST /api/users` | `{username, password, display_name?, email?, role, membership_level, is_active?}` | 201 `UserResponse` | 400 用户名不合规或密码不合规；409 用户名已存在；422 字段/等级非法 |
+| `POST /api/users` | `{username, password, display_name?, email?, role?, membership_level?, is_active?}`（`role` 默认 `user`，`membership_level` 默认 `free`） | 201 `UserResponse` | 400 用户名不合规或密码不合规；409 用户名已存在；422 字段/等级非法 |
 | `PATCH /api/users/{id}` | 任意子集 `{display_name, email, password, role, membership_level, is_active}` | 200 `UserResponse` | 404 用户不存在或已删除；422 等级/角色非法；400 违反管理员不变量 |
 | `DELETE /api/users/{id}` | — | 204（软删除：写 `deleted_at` 并禁用） | 404 用户不存在或已删除；400 删除自己或最后一个可用管理员 |
 
@@ -111,9 +114,11 @@ token 无效 401，非管理员 403 `Admin access required`。
 
 ### 401 行为
 
-受保护端点缺失、无效或过期的 token，或 token 所属用户已被禁用/软删除，返回
-401 `{"detail": "Could not validate credentials"}`（响应头
-`WWW-Authenticate: Bearer`）。客户端收到 401 应清除本地登录态并回到登录页：
+受保护端点缺少 `Authorization` 头（或不是 `Bearer` 方案）时，
+`OAuth2PasswordBearer` 返回 401 `{"detail": "Not authenticated"}`；token 无效、
+过期、解码失败，或 token 所属用户已被禁用/软删除，返回 401
+`{"detail": "Could not validate credentials"}`。两者均带响应头
+`WWW-Authenticate: Bearer`。客户端收到 401 应清除本地登录态并回到登录页：
 
 - Web：axios 拦截器（`api/client.ts`）与 `api.ts` 的 `authorizedFetch` 在
   任何带 token 的请求收到 401 时登出并跳转 `/login`（登录/注册接口自身的
