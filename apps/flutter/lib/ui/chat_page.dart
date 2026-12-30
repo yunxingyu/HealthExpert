@@ -5,6 +5,7 @@ import 'package:health_expert_renderer/health_expert_renderer.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../agent.dart';
+import '../api.dart';
 import '../surfaces.dart';
 import 'health_surface.dart';
 
@@ -17,6 +18,10 @@ class ChatPage extends StatefulWidget {
     required this.surfaces,
     required this.onReset,
     required this.onChangeKey,
+    required this.user,
+    required this.membershipLevels,
+    required this.onChangeMembership,
+    required this.onLogout,
     this.openers = const [],
   });
 
@@ -26,6 +31,18 @@ class ChatPage extends StatefulWidget {
 
   /// Clears the stored API key and returns to the key gate.
   final VoidCallback onChangeKey;
+
+  /// The signed-in account.
+  final User user;
+
+  /// The membership tiers the server offers, lowest rank first.
+  final List<MembershipLevel> membershipLevels;
+
+  /// Switches the signed-in account to another membership level.
+  final Future<void> Function(String code) onChangeMembership;
+
+  /// Signs the account out and returns to the login page.
+  final VoidCallback onLogout;
 
   /// Suggestions offered when the conversation is empty.
   final List<String> openers;
@@ -99,6 +116,155 @@ class _ChatPageState extends State<ChatPage> {
   Color _inkColor(Brightness brightness) =>
       brightness == Brightness.dark ? HealthColors.inkDark : HealthColors.ink;
 
+  String _membershipLabel(String code) {
+    for (final MembershipLevel level in widget.membershipLevels) {
+      if (level.code == code) return level.label;
+    }
+    return code;
+  }
+
+  Future<void> _onAccountSelected(String value) async {
+    if (value == 'logout') {
+      widget.onLogout();
+      return;
+    }
+    if (!value.startsWith('level:')) return;
+    final String code = value.substring('level:'.length);
+    try {
+      await widget.onChangeMembership(code);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
+  Widget _accountMenu(ThemeData theme) {
+    final bool isDark = theme.brightness == Brightness.dark;
+    final Color ink = _inkColor(theme.brightness);
+    final Color inkMuted = isDark
+        ? HealthColors.inkMutedDark
+        : HealthColors.inkMuted;
+    final String current = widget.user.membershipLevel;
+    return PopupMenuButton<String>(
+      tooltip: '账号',
+      position: PopupMenuPosition.under,
+      color: isDark ? HealthColors.surfaceDark : Colors.white,
+      onSelected: (value) => unawaited(_onAccountSelected(value)),
+      itemBuilder: (BuildContext context) => [
+        for (final MembershipLevel option in widget.membershipLevels)
+          PopupMenuItem<String>(
+            key: Key('level:${option.code}'),
+            value: 'level:${option.code}',
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 20,
+                  child: option.code == current
+                      ? Icon(
+                          Icons.check_rounded,
+                          size: 16,
+                          color: theme.colorScheme.primary,
+                        )
+                      : null,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  option.label,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: option.code == current
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                    color: ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (widget.membershipLevels.isNotEmpty) const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          key: const Key('logout'),
+          value: 'logout',
+          child: Row(
+            children: [
+              SizedBox(
+                width: 20,
+                child: Icon(
+                  Icons.logout_rounded,
+                  size: 16,
+                  color: inkMuted,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '退出登录',
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  color: ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                gradient: HealthGradients.accent(theme.brightness),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.person_rounded,
+                size: 17,
+                color: isDark ? HealthColors.accentInkDark : Colors.white,
+              ),
+            ),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 120),
+              child: Text(
+                widget.user.username,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: ink,
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                _membershipLabel(current),
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
+            ),
+            Icon(Icons.arrow_drop_down_rounded, size: 18, color: inkMuted),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -163,6 +329,7 @@ class _ChatPageState extends State<ChatPage> {
             color: inkMuted,
             onPressed: widget.onReset,
           ),
+          _accountMenu(theme),
           const SizedBox(width: 4),
         ],
       ),

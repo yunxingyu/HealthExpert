@@ -36,13 +36,52 @@ List<Object?> exampleMessages(String example) {
   ];
 }
 
-Widget buildApp(Agent agent, Surfaces surfaces) => MaterialApp(
+const List<MembershipLevel> testLevels = [
+  MembershipLevel(
+    code: 'free',
+    label: '普通会员',
+    rank: 0,
+    description: '基础健康记录与对话',
+  ),
+  MembershipLevel(
+    code: 'plus',
+    label: '高级会员',
+    rank: 1,
+    description: '进阶健康分析与个性化建议',
+  ),
+  MembershipLevel(
+    code: 'premium',
+    label: '尊享会员',
+    rank: 2,
+    description: '保健中心全部高级功能',
+  ),
+];
+
+const User testUser = User(
+  id: 'u1',
+  username: 'alice',
+  role: 'user',
+  membershipLevel: 'free',
+  isActive: true,
+);
+
+Widget buildApp(
+  Agent agent,
+  Surfaces surfaces, {
+  VoidCallback? onChangeKey,
+  Future<void> Function(String code)? onChangeMembership,
+  VoidCallback? onLogout,
+}) => MaterialApp(
   theme: HealthTheme.light,
   home: ChatPage(
     agent: agent,
     surfaces: surfaces,
     onReset: () {},
-    onChangeKey: () {},
+    onChangeKey: onChangeKey ?? () {},
+    user: testUser,
+    membershipLevels: testLevels,
+    onChangeMembership: onChangeMembership ?? (_) async {},
+    onLogout: onLogout ?? () {},
   ),
 );
 
@@ -56,6 +95,7 @@ void main() {
     final Agent agent = Agent(
       surfaces: surfaces,
       apiKey: 'scripted',
+      token: 't',
       run: (req) => Future.value(
         Stream.fromIterable([
           UiEvent(
@@ -83,6 +123,7 @@ void main() {
     final Agent agent = Agent(
       surfaces: surfaces,
       apiKey: 'scripted',
+      token: 't',
       run: (req) => completer.future,
     );
     await tester.pumpWidget(buildApp(agent, surfaces));
@@ -101,6 +142,7 @@ void main() {
     final Agent agent = Agent(
       surfaces: surfaces,
       apiKey: 'scripted',
+      token: 't',
       run: (req) => Future.value(
         Stream.fromIterable([
           UiEvent(
@@ -132,6 +174,7 @@ void main() {
     final Agent agent = Agent(
       surfaces: surfaces,
       apiKey: 'scripted',
+      token: 't',
       run: (req) {
         requests.add(req);
         if (requests.length == 1) {
@@ -166,22 +209,90 @@ void main() {
     final Agent agent = Agent(
       surfaces: surfaces,
       apiKey: 'scripted',
+      token: 't',
       run: (req) => Future.value(const Stream<ChatEvent>.empty()),
     );
     var changed = false;
     await tester.pumpWidget(
-      MaterialApp(
-        theme: HealthTheme.light,
-        home: ChatPage(
-          agent: agent,
-          surfaces: surfaces,
-          onReset: () {},
-          onChangeKey: () => changed = true,
-        ),
-      ),
+      buildApp(agent, surfaces, onChangeKey: () => changed = true),
     );
     await tester.tap(find.byTooltip('换一个 API Key'));
     await tester.pumpAndSettle();
     expect(changed, isTrue);
+  });
+
+  testWidgets('the account menu shows the user and signs out', (tester) async {
+    final Surfaces surfaces = await Surfaces.load();
+    final Agent agent = Agent(
+      surfaces: surfaces,
+      apiKey: 'scripted',
+      token: 't',
+      run: (req) => Future.value(const Stream<ChatEvent>.empty()),
+    );
+    var loggedOut = false;
+    await tester.pumpWidget(
+      buildApp(agent, surfaces, onLogout: () => loggedOut = true),
+    );
+    expect(find.text('alice'), findsOneWidget);
+    expect(find.text('普通会员'), findsOneWidget);
+    await tester.tap(find.byTooltip('账号'));
+    await tester.pumpAndSettle();
+    expect(find.text('高级会员'), findsOneWidget);
+    expect(find.text('尊享会员'), findsOneWidget);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    await tester.tap(find.text('退出登录'));
+    await tester.pumpAndSettle();
+    expect(loggedOut, isTrue);
+  });
+
+  testWidgets('choosing a membership level reports its code', (
+    tester,
+  ) async {
+    final Surfaces surfaces = await Surfaces.load();
+    final Agent agent = Agent(
+      surfaces: surfaces,
+      apiKey: 'scripted',
+      token: 't',
+      run: (req) => Future.value(const Stream<ChatEvent>.empty()),
+    );
+    String? changed;
+    await tester.pumpWidget(
+      buildApp(
+        agent,
+        surfaces,
+        onChangeMembership: (code) async => changed = code,
+      ),
+    );
+    await tester.tap(find.byTooltip('账号'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('高级会员'));
+    await tester.pumpAndSettle();
+    expect(changed, 'plus');
+  });
+
+  testWidgets('a failed membership change shows a snack bar', (tester) async {
+    final Surfaces surfaces = await Surfaces.load();
+    final Agent agent = Agent(
+      surfaces: surfaces,
+      apiKey: 'scripted',
+      token: 't',
+      run: (req) => Future.value(const Stream<ChatEvent>.empty()),
+    );
+    await tester.pumpWidget(
+      buildApp(
+        agent,
+        surfaces,
+        onChangeMembership: (_) async =>
+            throw const ApiException(403, '会员等级不可用'),
+      ),
+    );
+    await tester.tap(find.byTooltip('账号'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('高级会员'));
+    await tester.pumpAndSettle();
+    expect(find.text('会员等级不可用'), findsOneWidget);
+    // Let the snack bar time out so no timer is left pending.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
   });
 }
