@@ -8,6 +8,7 @@ import {useCallback, useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
 
 import {loadMe, type Meta} from '../api.js';
+import {AdminPage} from '../pages/AdminPage.js';
 import {useAuthStore} from '../stores/authStore.js';
 import {deepseekKeyStorageName} from '../utils/storage.js';
 import {BrandMark} from './BrandMark.js';
@@ -160,13 +161,7 @@ export function AppShell({
         ) : view === 'catalog' ? (
           <CatalogView />
         ) : (
-          <div className="he-admin-placeholder">
-            <span className="he-admin-placeholder-mark" aria-hidden>
-              <BrandMark size={44} />
-            </span>
-            <h1>数据管理</h1>
-            <p>用户与会员管理即将在这里上线。</p>
-          </div>
+          <AdminPage levels={meta.membershipLevels} />
         )}
       </div>
     </div>
