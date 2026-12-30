@@ -2,9 +2,13 @@
  * The HealthExpert theme: one token set drives everything on screen.
  *
  * One token set drives the app shell, the four health components, and —
- * through the `--a2ui-*` variables, which pierce shadow DOM — the A2UI SDK's
- * own basic components. The SDK declares its defaults inside `:where()`, at
- * zero specificity, so plain `:root` wins without a fight.
+ * through the `--a2ui-*` variables — the A2UI SDK's own basic components.
+ *
+ * The visual language is "calm vitality": a quiet clinical green as the one
+ * brand accent, a separate hue per health domain (steps, sleep, heart, water,
+ * food), layered glass surfaces over a soft aurora ground, and generous
+ * rounding. Motion is purposeful — numbers count up, goal rings ease to their
+ * value, cards acknowledge a hover — and always yields to reduced motion.
  *
  * Three theme states, not two: an explicit choice stamps `data-theme` on the
  * root; "system" stamps nothing and only `prefers-color-scheme` decides. The
@@ -15,21 +19,27 @@
 :root {
   /* ground and ink */
   --he-paper: #f2f7f4;
+  --he-paper-deep: #e6f0ea;
   --he-surface: #ffffff;
   --he-surface-2: #e9f2ec;
   --he-surface-3: #dce9e0;
+  --he-surface-glass: rgb(255 255 255 / 0.78);
+  --he-surface-glass-strong: rgb(255 255 255 / 0.9);
   --he-ink: #0c2418;
   --he-ink-muted: #46604f;
-  --he-ink-faint: #7d9284;
+  --he-ink-faint: #5f7568;
   --he-line: #dde9e1;
   --he-line-strong: #c2d4c8;
+  --he-glass-border: rgb(255 255 255 / 0.82);
 
-  /* the one accent: a calm clinical green */
+  /* the one brand accent: a calm clinical green */
   --he-accent: #1e8e5a;
   --he-accent-strong: #156b43;
+  --he-accent-bright: #35b77f;
   --he-accent-soft: #e2f3ea;
   --he-accent-line: #b7dfc9;
   --he-accent-ink: #ffffff;
+  --he-teal: #1a9f96;
 
   /* meaning, kept apart from the accent */
   --he-positive: #1e8e5a;
@@ -41,24 +51,67 @@
   --he-warm: #ff8a3d;
   --he-warm-soft: #fff0e5;
 
+  /* health domains: each metric gets a hue of its own */
+  --he-hue-steps: #1e8e5a;
+  --he-hue-steps-bright: #38b981;
+  --he-hue-steps-soft: #e2f3ea;
+  --he-hue-exercise: #ef7d36;
+  --he-hue-exercise-bright: #ff9d5c;
+  --he-hue-exercise-soft: #fff0e5;
+  --he-hue-sleep: #6f63ef;
+  --he-hue-sleep-bright: #9c90ff;
+  --he-hue-sleep-soft: #eeecff;
+  --he-hue-heart: #e75a70;
+  --he-hue-heart-bright: #ff8396;
+  --he-hue-heart-soft: #ffe9ed;
+  --he-hue-water: #2895d1;
+  --he-hue-water-bright: #5bbded;
+  --he-hue-water-soft: #e6f4fb;
+  --he-hue-food: #b97800;
+  --he-hue-food-bright: #e7a61a;
+  --he-hue-food-soft: #fff3d9;
+  --he-hue-general: #1e8e5a;
+  --he-hue-general-bright: #38b981;
+  --he-hue-general-soft: #e2f3ea;
+
+  /* night sky, for the sleep summary (shared by both modes) */
+  --he-night-1: #14173f;
+  --he-night-2: #24235f;
+  --he-night-3: #3c3179;
+  --he-night-ink: #f4f2ff;
+  --he-night-muted: #b9b6e8;
+
+  /* ambient light behind the app */
+  --he-aurora-1: rgb(126 224 178 / 0.34);
+  --he-aurora-2: rgb(126 190 245 / 0.26);
+  --he-aurora-3: rgb(255 196 128 / 0.2);
+
   /* depth, used sparingly */
-  --he-shadow-sm: 0 1px 2px rgb(12 36 24 / 0.06);
-  --he-shadow: 0 1px 2px rgb(12 36 24 / 0.05), 0 6px 18px -8px rgb(12 36 24 / 0.14);
-  --he-ring: 0 0 0 3px rgb(30 142 90 / 0.28);
+  --he-shadow-sm: 0 1px 2px rgb(12 36 24 / 0.05), 0 2px 8px -4px rgb(12 36 24 / 0.08);
+  --he-shadow: 0 2px 4px rgb(12 36 24 / 0.04), 0 14px 32px -18px rgb(12 36 24 / 0.22);
+  --he-shadow-lg: 0 4px 8px rgb(12 36 24 / 0.04), 0 28px 60px -28px rgb(12 36 24 / 0.3);
+  --he-ring: 0 0 0 4px rgb(30 142 90 / 0.22);
 
   /* type */
   --he-font:
-    'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    'Plus Jakarta Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif,
+    system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --he-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --he-figures: tabular-nums;
 
   /* rhythm */
-  --he-radius-sm: 8px;
-  --he-radius: 14px;
+  --he-radius-sm: 10px;
+  --he-radius: 16px;
+  --he-radius-lg: 24px;
+  --he-radius-xl: 30px;
   --he-gap-xs: 4px;
   --he-gap-sm: 8px;
   --he-gap: 12px;
   --he-gap-lg: 20px;
+
+  /* motion */
+  --he-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --he-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   color-scheme: light;
 }
@@ -66,19 +119,25 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --he-paper: #081410;
+    --he-paper-deep: #060f0c;
     --he-surface: #0e1f17;
     --he-surface-2: #14291f;
     --he-surface-3: #1b3529;
+    --he-surface-glass: rgb(14 31 23 / 0.74);
+    --he-surface-glass-strong: rgb(14 31 23 / 0.9);
     --he-ink: #e6f2ea;
     --he-ink-muted: #9db8a6;
-    --he-ink-faint: #68806f;
+    --he-ink-faint: #7f9788;
     --he-line: #1f382c;
     --he-line-strong: #2e4d3d;
+    --he-glass-border: rgb(94 201 146 / 0.14);
     --he-accent: #5ec992;
     --he-accent-strong: #8adcb0;
+    --he-accent-bright: #8adcb0;
     --he-accent-soft: #123525;
     --he-accent-line: #2a5940;
     --he-accent-ink: #081410;
+    --he-teal: #5ad9cf;
     --he-positive: #5ec992;
     --he-positive-soft: #0f2c22;
     --he-caution: #f2b54d;
@@ -87,28 +146,59 @@
     --he-critical-soft: #3a1714;
     --he-warm: #ffa463;
     --he-warm-soft: #3a2212;
+    --he-hue-steps: #5ec992;
+    --he-hue-steps-bright: #92e2ba;
+    --he-hue-steps-soft: #0f2c22;
+    --he-hue-exercise: #ffa463;
+    --he-hue-exercise-bright: #ffc18f;
+    --he-hue-exercise-soft: #3a2212;
+    --he-hue-sleep: #9a8dff;
+    --he-hue-sleep-bright: #c1b9ff;
+    --he-hue-sleep-soft: #1c1c45;
+    --he-hue-heart: #ff8095;
+    --he-hue-heart-bright: #ffa6b5;
+    --he-hue-heart-soft: #3d1720;
+    --he-hue-water: #5fc0f0;
+    --he-hue-water-bright: #93d8f8;
+    --he-hue-water-soft: #0f2a3a;
+    --he-hue-food: #f2b54d;
+    --he-hue-food-bright: #ffd48a;
+    --he-hue-food-soft: #33260c;
+    --he-hue-general: #5ec992;
+    --he-hue-general-bright: #92e2ba;
+    --he-hue-general-soft: #123525;
+    --he-aurora-1: rgb(45 160 110 / 0.22);
+    --he-aurora-2: rgb(55 110 200 / 0.18);
+    --he-aurora-3: rgb(200 120 60 / 0.12);
     --he-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
-    --he-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 22px -10px rgb(0 0 0 / 0.6);
-    --he-ring: 0 0 0 3px rgb(94 201 146 / 0.35);
+    --he-shadow: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 36px -20px rgb(0 0 0 / 0.7);
+    --he-shadow-lg: 0 4px 10px rgb(0 0 0 / 0.35), 0 30px 70px -30px rgb(0 0 0 / 0.85);
+    --he-ring: 0 0 0 4px rgb(94 201 146 / 0.28);
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
   --he-paper: #081410;
+  --he-paper-deep: #060f0c;
   --he-surface: #0e1f17;
   --he-surface-2: #14291f;
   --he-surface-3: #1b3529;
+  --he-surface-glass: rgb(14 31 23 / 0.74);
+  --he-surface-glass-strong: rgb(14 31 23 / 0.9);
   --he-ink: #e6f2ea;
   --he-ink-muted: #9db8a6;
-  --he-ink-faint: #68806f;
+  --he-ink-faint: #7f9788;
   --he-line: #1f382c;
   --he-line-strong: #2e4d3d;
+  --he-glass-border: rgb(94 201 146 / 0.14);
   --he-accent: #5ec992;
   --he-accent-strong: #8adcb0;
+  --he-accent-bright: #8adcb0;
   --he-accent-soft: #123525;
   --he-accent-line: #2a5940;
   --he-accent-ink: #081410;
+  --he-teal: #5ad9cf;
   --he-positive: #5ec992;
   --he-positive-soft: #0f2c22;
   --he-caution: #f2b54d;
@@ -117,51 +207,224 @@
   --he-critical-soft: #3a1714;
   --he-warm: #ffa463;
   --he-warm-soft: #3a2212;
+  --he-hue-steps: #5ec992;
+  --he-hue-steps-bright: #92e2ba;
+  --he-hue-steps-soft: #0f2c22;
+  --he-hue-exercise: #ffa463;
+  --he-hue-exercise-bright: #ffc18f;
+  --he-hue-exercise-soft: #3a2212;
+  --he-hue-sleep: #9a8dff;
+  --he-hue-sleep-bright: #c1b9ff;
+  --he-hue-sleep-soft: #1c1c45;
+  --he-hue-heart: #ff8095;
+  --he-hue-heart-bright: #ffa6b5;
+  --he-hue-heart-soft: #3d1720;
+  --he-hue-water: #5fc0f0;
+  --he-hue-water-bright: #93d8f8;
+  --he-hue-water-soft: #0f2a3a;
+  --he-hue-food: #f2b54d;
+  --he-hue-food-bright: #ffd48a;
+  --he-hue-food-soft: #33260c;
+  --he-hue-general: #5ec992;
+  --he-hue-general-bright: #92e2ba;
+  --he-hue-general-soft: #123525;
+  --he-aurora-1: rgb(45 160 110 / 0.22);
+  --he-aurora-2: rgb(55 110 200 / 0.18);
+  --he-aurora-3: rgb(200 120 60 / 0.12);
   --he-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
-  --he-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 8px 22px -10px rgb(0 0 0 / 0.6);
-  --he-ring: 0 0 0 3px rgb(94 201 146 / 0.35);
+  --he-shadow: 0 2px 4px rgb(0 0 0 / 0.3), 0 16px 36px -20px rgb(0 0 0 / 0.7);
+  --he-shadow-lg: 0 4px 10px rgb(0 0 0 / 0.35), 0 30px 70px -30px rgb(0 0 0 / 0.85);
+  --he-ring: 0 0 0 4px rgb(94 201 146 / 0.28);
   color-scheme: dark;
 }
 
-/* The A2UI SDK's basic components, pierced through their shadow DOM. */
+/* The A2UI SDK's basic components. The SDK declares its defaults inside
+   `:where()`, at zero specificity, so plain `:root` wins without a fight. */
 :root {
   --a2ui-color-background: var(--he-paper);
   --a2ui-color-on-background: var(--he-ink);
   --a2ui-color-surface: var(--he-surface);
   --a2ui-color-on-surface: var(--he-ink);
   --a2ui-color-primary: var(--he-accent);
+  --a2ui-color-primary-hover: var(--he-accent-strong);
   --a2ui-color-on-primary: var(--he-accent-ink);
   --a2ui-color-secondary: var(--he-surface-2);
+  --a2ui-color-secondary-hover: var(--he-surface-3);
   --a2ui-color-on-secondary: var(--he-ink);
   --a2ui-color-border: var(--he-line);
   --a2ui-color-input: var(--he-surface);
   --a2ui-color-on-input: var(--he-ink);
-  --a2ui-border-radius: 10px;
+  --a2ui-border-radius: 12px;
   --a2ui-font-family-title: var(--he-font);
   --a2ui-font-family-monospace: var(--he-font-mono);
-  --a2ui-font-size: 0.95rem;
-  --a2ui-font-scale: 1.18;
-  --a2ui-grid-base: 0.6rem;
-  --a2ui-line-height-headings: 1.18;
-  --a2ui-line-height-body: 1.5;
+  --a2ui-font-size: 0.94rem;
+  --a2ui-font-scale: 1.15;
+  --a2ui-grid-base: 0.55rem;
+  --a2ui-spacing-m: 0.6rem;
+  --a2ui-spacing-l: 1rem;
+  --a2ui-line-height-headings: 1.2;
+  --a2ui-line-height-body: 1.55;
+  --a2ui-column-gap: 10px;
+  --a2ui-row-gap: 10px;
+  --a2ui-button-border-radius: 12px;
+  --a2ui-button-padding: 10px 18px;
+  --a2ui-button-margin: 0;
+  --a2ui-button-font-weight: 700;
+  --a2ui-button-box-shadow: 0 6px 14px -8px rgb(30 142 90 / 0.55);
 }
 
 /* --------------------------------------------------------------------------
- * The health components
+ * Shared
+ * -------------------------------------------------------------------------- */
+
+.he-icon {
+  display: block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+
+.he-field:empty {
+  display: none;
+}
+
+/* Each health domain stamps its hue onto the card. */
+.he-domain-steps {
+  --he-hue: var(--he-hue-steps);
+  --he-hue-bright: var(--he-hue-steps-bright);
+  --he-hue-soft: var(--he-hue-steps-soft);
+}
+.he-domain-exercise {
+  --he-hue: var(--he-hue-exercise);
+  --he-hue-bright: var(--he-hue-exercise-bright);
+  --he-hue-soft: var(--he-hue-exercise-soft);
+}
+.he-domain-sleep {
+  --he-hue: var(--he-hue-sleep);
+  --he-hue-bright: var(--he-hue-sleep-bright);
+  --he-hue-soft: var(--he-hue-sleep-soft);
+}
+.he-domain-heart {
+  --he-hue: var(--he-hue-heart);
+  --he-hue-bright: var(--he-hue-heart-bright);
+  --he-hue-soft: var(--he-hue-heart-soft);
+}
+.he-domain-water {
+  --he-hue: var(--he-hue-water);
+  --he-hue-bright: var(--he-hue-water-bright);
+  --he-hue-soft: var(--he-hue-water-soft);
+}
+.he-domain-food {
+  --he-hue: var(--he-hue-food);
+  --he-hue-bright: var(--he-hue-food-bright);
+  --he-hue-soft: var(--he-hue-food-soft);
+}
+.he-domain-general {
+  --he-hue: var(--he-hue-general);
+  --he-hue-bright: var(--he-hue-general-bright);
+  --he-hue-soft: var(--he-hue-general-soft);
+}
+
+/* The SDK's basic components, polished to match the health cards. */
+.a2-surface .a2ui-button {
+  transition:
+    transform 0.18s var(--he-ease-out),
+    box-shadow 0.2s var(--he-ease-out),
+    background-color 0.2s var(--he-ease-out),
+    filter 0.2s var(--he-ease-out);
+}
+.a2-surface .a2ui-button.a2ui-button-primary {
+  background: linear-gradient(135deg, var(--he-accent-strong), var(--he-accent) 55%, var(--he-teal));
+  box-shadow: 0 10px 20px -12px rgb(30 142 90 / 0.75);
+}
+.a2-surface .a2ui-button.a2ui-button-primary:hover {
+  background: linear-gradient(135deg, var(--he-accent), var(--he-accent-bright) 60%, var(--he-teal));
+  transform: translateY(-1px);
+  box-shadow: 0 14px 24px -12px rgb(30 142 90 / 0.75);
+  filter: saturate(1.05);
+}
+.a2-surface .a2ui-button:active {
+  transform: translateY(0) scale(0.97);
+}
+.a2-surface .a2ui-button:focus-visible {
+  outline: none;
+  box-shadow: var(--he-ring);
+}
+.a2-surface .a2ui-text h1,
+.a2-surface .a2ui-text h2,
+.a2-surface .a2ui-text h3 {
+  color: var(--he-ink);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  margin-bottom: 2px;
+}
+.a2-surface .a2ui-text h3 {
+  font-size: 0.98rem;
+}
+.a2-surface .a2ui-card {
+  border-radius: var(--he-radius);
+}
+
+/* --------------------------------------------------------------------------
+ * MetricCard
  * -------------------------------------------------------------------------- */
 
 .he-metric {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  flex: 1;
+  gap: 4px;
+  flex: 0 0 auto;
   min-width: 0;
-  padding: 12px 14px;
-  background: var(--he-surface);
-  border: 1px solid var(--he-line);
+  padding: 13px 14px 13px;
+  overflow: hidden;
+  background: var(--he-surface-glass-strong);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--he-surface) 88%, var(--he-hue-soft)),
+    var(--he-surface-glass)
+  );
+  border: 1px solid var(--he-glass-border);
   border-radius: var(--he-radius);
   box-shadow: var(--he-shadow-sm);
   font-variant-numeric: var(--he-figures);
+  animation: he-card-rise 0.5s var(--he-ease-out) both;
+  transition:
+    transform 0.28s var(--he-ease-out),
+    box-shadow 0.28s var(--he-ease-out),
+    border-color 0.28s var(--he-ease-out);
+}
+
+/* Inside a Row, metric cards share the width evenly; in a Column they keep
+   their natural height (flex-basis 0 would collapse them there). */
+a2ui-basic-row .he-metric {
+  flex: 1 1 0;
+}
+
+.he-metric:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--he-hue) 30%, var(--he-line));
+  box-shadow: var(--he-shadow);
+}
+
+.he-metric-wash {
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 100% at 100% 0%,
+    color-mix(in srgb, var(--he-hue) 24%, transparent),
+    transparent 62%
+  );
+}
+
+.he-metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .he-metric-label {
@@ -169,191 +432,626 @@
   font-weight: 600;
   color: var(--he-ink-muted);
   letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.he-metric-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 10px;
+  color: var(--he-hue);
+  background: color-mix(in srgb, var(--he-hue-soft) 86%, var(--he-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--he-hue) 14%, transparent);
+  transition: transform 0.35s var(--he-ease-spring);
+}
+
+.he-metric:hover .he-metric-icon {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+.he-metric-icon .he-icon {
+  width: 17px;
+  height: 17px;
 }
 
 .he-metric-value {
-  font-size: 1.45rem;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: 1.6rem;
   font-weight: 800;
   color: var(--he-ink);
-  line-height: 1.15;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
 }
 
 .he-metric-unit {
-  margin-left: 4px;
-  font-size: 0.8rem;
+  margin-left: 5px;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--he-ink-faint);
+  letter-spacing: 0;
 }
 
 .he-metric-delta {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--he-positive);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  align-self: flex-start;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.he-field:empty {
-  display: none;
+.he-metric-delta .he-icon {
+  width: 12px;
+  height: 12px;
 }
+
+.he-metric-delta.is-up {
+  color: var(--he-positive);
+  background: var(--he-positive-soft);
+}
+.he-metric-delta.is-down {
+  color: var(--he-caution);
+  background: var(--he-caution-soft);
+}
+.he-metric-delta.is-flat {
+  color: var(--he-ink-muted);
+  background: var(--he-surface-2);
+}
+
+/* --------------------------------------------------------------------------
+ * GoalProgress
+ * -------------------------------------------------------------------------- */
 
 .he-goal {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 14px;
-  background: var(--he-surface);
-  border: 1px solid var(--he-line);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  background: var(--he-surface-glass-strong);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--he-surface) 92%, var(--he-hue-soft)),
+    var(--he-surface-glass)
+  );
+  border: 1px solid var(--he-glass-border);
   border-radius: var(--he-radius);
   box-shadow: var(--he-shadow-sm);
   font-variant-numeric: var(--he-figures);
+  animation: he-card-rise 0.5s var(--he-ease-out) both;
+  transition:
+    transform 0.28s var(--he-ease-out),
+    box-shadow 0.28s var(--he-ease-out),
+    border-color 0.28s var(--he-ease-out);
+}
+
+.he-goal:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--he-hue) 28%, var(--he-line));
+  box-shadow: var(--he-shadow);
+}
+
+.he-goal-ring-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  flex: 0 0 66px;
+}
+
+.he-goal-ring {
+  width: 66px;
+  height: 66px;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+.he-goal-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--he-hue) 12%, var(--he-surface-2));
+  stroke-width: 6;
+}
+
+.he-goal-ring-fill {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--he-hue) 40%, transparent));
+}
+
+.he-goal-ring-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--he-ink);
+}
+
+.he-goal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
 }
 
 .he-goal-head {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: baseline;
-  gap: var(--he-gap-sm);
+  gap: 8px;
 }
 
 .he-goal-label {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: var(--he-ink);
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.he-goal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--he-hue);
+  background: color-mix(in srgb, var(--he-hue-soft) 80%, var(--he-surface));
+  white-space: nowrap;
+}
+
+.he-goal-badge .he-icon {
+  width: 11px;
+  height: 11px;
+  stroke-width: 2.4;
+}
+
+.he-goal-badge.is-done {
+  color: var(--he-positive);
+  background: var(--he-positive-soft);
 }
 
 .he-goal-numbers {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--he-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .he-goal-unit {
   margin-left: 4px;
   color: var(--he-ink-faint);
+  font-weight: 600;
 }
 
 .he-goal-track {
-  height: 8px;
+  height: 6px;
   border-radius: 999px;
-  background: var(--he-surface-2);
+  background: color-mix(in srgb, var(--he-hue) 10%, var(--he-surface-2));
   overflow: hidden;
 }
 
 .he-goal-fill {
   height: 100%;
-  border-radius: 999px;
-  background: var(--he-accent);
-  transition: width 0.35s ease;
+  width: calc(var(--he-goal-ratio, 0) * 100%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--he-hue), var(--he-hue-bright));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--he-hue) 45%, transparent);
 }
 
+.he-goal-hint {
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--he-ink-faint);
+}
+
+.he-goal.is-complete .he-goal-ring-wrap {
+  animation: he-goal-pop 0.6s var(--he-ease-spring) both;
+}
+
+/* --------------------------------------------------------------------------
+ * AdviceCard
+ * -------------------------------------------------------------------------- */
+
 .he-advice {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
-  gap: var(--he-gap);
   align-items: flex-start;
-  padding: 14px;
-  background: var(--he-surface);
-  border: 1px solid var(--he-line);
-  border-left-width: 4px;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--he-surface-glass-strong);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--he-surface) 88%, var(--he-hue-soft)),
+    var(--he-surface-glass)
+  );
+  border: 1px solid var(--he-glass-border);
   border-radius: var(--he-radius);
   box-shadow: var(--he-shadow-sm);
+  animation: he-card-rise 0.5s var(--he-ease-out) both;
+  transition:
+    transform 0.28s var(--he-ease-out),
+    box-shadow 0.28s var(--he-ease-out),
+    border-color 0.28s var(--he-ease-out);
+}
+
+.he-advice:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--he-hue) 28%, var(--he-line));
+  box-shadow: var(--he-shadow);
+}
+
+.he-advice-orb {
+  position: absolute;
+  z-index: -1;
+  top: -42px;
+  right: -34px;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--he-hue) 20%, transparent),
+    transparent 68%
+  );
+  animation: he-orb-drift 9s ease-in-out infinite alternate;
 }
 
 .he-advice-icon {
-  font-family: 'Material Icons';
-  font-size: 22px;
-  line-height: 1.2;
-  color: var(--he-accent);
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: var(--he-hue);
+  background: color-mix(in srgb, var(--he-hue-soft) 82%, var(--he-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--he-hue) 14%, transparent);
+}
+
+.he-advice-icon .he-icon {
+  width: 20px;
+  height: 20px;
+  animation: he-breathe 5s ease-in-out infinite;
 }
 
 .he-advice-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.he-advice-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .he-advice-title {
+  font-size: 0.95rem;
   font-weight: 800;
+  letter-spacing: -0.01em;
   color: var(--he-ink);
+}
+
+.he-advice-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--he-hue);
+  background: color-mix(in srgb, var(--he-hue) 12%, transparent);
 }
 
 .he-advice-text {
   color: var(--he-ink-muted);
   font-size: 0.88rem;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
-.he-advice-exercise {
-  border-left-color: var(--he-warm);
-}
-.he-advice-exercise .he-advice-icon {
-  color: var(--he-warm);
-}
-.he-advice-sleep {
-  border-left-color: #7c6cf0;
-}
-.he-advice-sleep .he-advice-icon {
-  color: #7c6cf0;
-}
-.he-advice-water {
-  border-left-color: #2f9ad1;
-}
-.he-advice-water .he-advice-icon {
-  color: #2f9ad1;
-}
-.he-advice-food {
-  border-left-color: var(--he-caution);
-}
-.he-advice-food .he-advice-icon {
-  color: var(--he-caution);
-}
+/* --------------------------------------------------------------------------
+ * SleepSummary
+ * -------------------------------------------------------------------------- */
 
 .he-sleep {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px;
-  background: var(--he-surface);
-  border: 1px solid var(--he-line);
-  border-radius: var(--he-radius);
-  box-shadow: var(--he-shadow-sm);
+  gap: 4px;
+  padding: 15px 16px 14px;
+  color: var(--he-night-ink);
+  background: linear-gradient(145deg, var(--he-night-1) 0%, var(--he-night-2) 56%, var(--he-night-3) 100%);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 18px;
+  box-shadow:
+    0 16px 34px -20px rgb(23 20 74 / 0.75),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+  font-variant-numeric: var(--he-figures);
+  animation: he-card-rise 0.5s var(--he-ease-out) both;
+  transition:
+    transform 0.28s var(--he-ease-out),
+    box-shadow 0.28s var(--he-ease-out);
+}
+
+.he-sleep:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 22px 40px -20px rgb(23 20 74 / 0.8),
+    inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+
+.he-sleep-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(90% 70% at 85% 0%, rgb(157 140 255 / 0.35), transparent 65%);
+}
+
+.he-sleep-moon {
+  position: absolute;
+  top: 46px;
+  right: 24px;
+  width: 38px;
+  height: 38px;
+  color: #ffe5a3;
+  filter: drop-shadow(0 0 12px rgb(255 229 163 / 0.45));
+  animation: he-moon-float 6s ease-in-out infinite;
+}
+
+.he-sleep-moon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.he-sleep-star {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+  opacity: 0.55;
+  animation: he-twinkle 3.4s ease-in-out infinite;
+}
+
+.he-sleep-horizon {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 72px;
+  opacity: 0.85;
+}
+
+.he-sleep-horizon path {
+  fill: none;
+  stroke: rgb(190 184 255 / 0.22);
+  stroke-width: 1.2;
+}
+
+.he-sleep-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.he-sleep-kicker {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--he-night-muted);
+}
+
+.he-sleep-quality {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.3;
+  backdrop-filter: blur(8px);
+}
+
+.he-sleep .he-quality-good {
+  color: #a3f2c6;
+  background: rgb(94 201 146 / 0.18);
+}
+.he-sleep .he-quality-fair {
+  color: #ffd98a;
+  background: rgb(242 181 77 / 0.18);
+}
+.he-sleep .he-quality-poor {
+  color: #ffb7ad;
+  background: rgb(255 126 113 / 0.2);
 }
 
 .he-sleep-times {
-  font-size: 1.25rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+  color: #ffffff;
+}
+
+.he-sleep-time {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 1.5rem;
   font-weight: 800;
-  color: var(--he-ink);
-  font-variant-numeric: var(--he-figures);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.he-sleep-time-cap {
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--he-night-muted);
+}
+
+.he-sleep-arrow {
+  width: 20px;
+  height: 20px;
+  margin-bottom: 3px;
+  color: var(--he-night-muted);
+}
+
+.he-sleep-arrow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .he-sleep-row {
   display: flex;
-  gap: var(--he-gap-sm);
-  align-items: center;
+  margin-top: 8px;
+}
+
+.he-sleep-row:empty {
+  display: none;
 }
 
 .he-sleep-duration {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--he-ink-muted);
-}
-
-.he-sleep-quality {
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 2px 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
   border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(255 255 255 / 0.1);
+  color: var(--he-night-ink);
+  font-size: 0.76rem;
+  font-weight: 600;
 }
 
-.he-quality-good {
-  color: var(--he-positive);
-  background: var(--he-positive-soft);
+.he-sleep-duration .he-icon {
+  width: 14px;
+  height: 14px;
+  color: #c9c4ff;
 }
 
-.he-quality-fair {
-  color: var(--he-caution);
-  background: var(--he-caution-soft);
+/* --------------------------------------------------------------------------
+ * Motion
+ * -------------------------------------------------------------------------- */
+
+@keyframes he-card-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-.he-quality-poor {
-  color: var(--he-critical);
-  background: var(--he-critical-soft);
+@keyframes he-goal-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes he-orb-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-10px, 8px, 0) scale(1.12);
+  }
+}
+
+@keyframes he-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+@keyframes he-moon-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(2deg);
+  }
+}
+
+@keyframes he-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .he-metric,
+  .he-goal,
+  .he-advice,
+  .he-sleep,
+  .he-advice-icon .he-icon,
+  .he-advice-orb,
+  .he-sleep-moon,
+  .he-sleep-star,
+  .he-goal.is-complete .he-goal-ring-wrap,
+  .a2-surface .a2ui-button {
+    animation: none !important;
+    transition: none !important;
+  }
+  .he-metric:hover,
+  .he-goal:hover,
+  .he-advice:hover,
+  .he-sleep:hover,
+  .a2-surface .a2ui-button.a2ui-button-primary:hover {
+    transform: none;
+  }
 }

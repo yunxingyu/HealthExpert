@@ -26,6 +26,8 @@ class HealthSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return ListenableBuilder(
       listenable: surfaces,
       builder: (context, _) {
@@ -33,11 +35,27 @@ class HealthSurface extends StatelessWidget {
         final SurfaceModel<ComponentImplementation> surface = surfaces.get(
           surfaceId,
         )!;
-        return A2uiMarkdown(
-          builder: _markdown,
-          child: IgnorePointer(
-            ignoring: !interactive,
-            child: A2uiSurface(surface: surface),
+        // A short, finite fade-and-rise as a surface first grows in. Data
+        // updates afterwards re-render the same subtree without replaying it.
+        return TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: 1),
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 340),
+          curve: Curves.easeOutCubic,
+          builder: (context, t, child) => Opacity(
+            opacity: t,
+            child: Transform.translate(
+              offset: Offset(0, (1 - t) * 8),
+              child: child,
+            ),
+          ),
+          child: A2uiMarkdown(
+            builder: _markdown,
+            child: IgnorePointer(
+              ignoring: !interactive,
+              child: A2uiSurface(surface: surface),
+            ),
           ),
         );
       },

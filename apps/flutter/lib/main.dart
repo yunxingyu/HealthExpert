@@ -104,17 +104,18 @@ class _HealthExpertRootState extends State<HealthExpertRoot> {
 
     final Widget home;
     if (_error != null) {
-      home = Scaffold(body: Center(child: Text('连接服务器失败：$_error')));
+      home = _Splash(message: '连接服务器失败', detail: '$_error', showProgress: false);
     } else if (meta == null) {
-      home = const Scaffold(body: Center(child: Text('正在连接 HealthExpert…')));
+      home = const _Splash(message: '正在连接 HealthExpert…');
     } else if (!meta.keyProvided && _key.isEmpty) {
       home = KeyGatePage(meta: meta, onKey: (key) => unawaited(_onKey(key)));
     } else if (agent == null || surfaces == null) {
-      home = const Scaffold(body: Center(child: CircularProgressIndicator()));
+      home = const _Splash(message: '正在准备你的健康面板…');
     } else {
       home = ChatPage(
         agent: agent,
         surfaces: surfaces,
+        openers: meta.openers,
         onReset: _reset,
         onChangeKey: () => unawaited(_onChangeKey()),
       );
@@ -125,6 +126,112 @@ class _HealthExpertRootState extends State<HealthExpertRoot> {
       theme: HealthTheme.light,
       darkTheme: HealthTheme.dark,
       home: home,
+    );
+  }
+}
+
+/// A calm loading / error screen: the heartbeat tile over a soft wash.
+class _Splash extends StatelessWidget {
+  const _Splash({
+    required this.message,
+    this.detail,
+    this.showProgress = true,
+  });
+
+  final String message;
+  final String? detail;
+  final bool showProgress;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    final Color inkMuted = isDark
+        ? HealthColors.inkMutedDark
+        : HealthColors.inkMuted;
+    return Scaffold(
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? const [
+                    Color(0xFF081410),
+                    Color(0xFF0A1C16),
+                    Color(0xFF08120F),
+                  ]
+                : const [
+                    Color(0xFFF2F7F4),
+                    Color(0xFFEBF5EE),
+                    Color(0xFFF6F1E9),
+                  ],
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  gradient: HealthGradients.accent(theme.brightness),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.28),
+                      blurRadius: 22,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.monitor_heart_rounded,
+                  size: 32,
+                  color: isDark ? HealthColors.accentInkDark : Colors.white,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                  color: inkMuted,
+                ),
+              ),
+              if (detail != null) ...[
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Text(
+                    detail!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.5,
+                      color: inkMuted.withValues(alpha: 0.8),
+                    ),
+                  ),
+                ),
+              ],
+              if (showProgress) ...[
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.4,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -6,6 +6,7 @@
 import {useCallback, useEffect, useState} from 'react';
 
 import {loadMeta, type Meta} from './api.js';
+import {BrandMark} from './components/BrandMark.js';
 import {KeyGate} from './components/KeyGate.js';
 import {Chat} from './components/Chat.js';
 import {CatalogView} from './components/Catalog.js';
@@ -48,7 +49,21 @@ export function App() {
     localStorage.setItem(KEY_STORAGE, key);
   }, []);
 
-  if (!meta) return <div className="he-loading">正在连接 HealthExpert…</div>;
+  if (!meta) {
+    return (
+      <div className="he-loading" role="status" aria-live="polite">
+        <span className="he-loading-mark">
+          <BrandMark size={44} />
+        </span>
+        <span className="he-loading-text">正在唤醒你的健康管家</span>
+        <span className="he-loading-dots" aria-hidden>
+          <i />
+          <i />
+          <i />
+        </span>
+      </div>
+    );
+  }
 
   if (!apiKey && !meta.keyProvided) {
     return <KeyGate meta={meta} onKey={keepKey} />;
@@ -56,20 +71,16 @@ export function App() {
 
   return (
     <div className="he-shell">
+      <div className="he-aurora" aria-hidden>
+        <span className="he-aurora-blob he-aurora-blob-1" />
+        <span className="he-aurora-blob he-aurora-blob-2" />
+        <span className="he-aurora-blob he-aurora-blob-3" />
+      </div>
+
       <header className="he-header">
         <div className="he-brand">
           <span className="he-brand-mark" aria-hidden>
-            <svg viewBox="0 0 32 32" width="26" height="26">
-              <rect width="32" height="32" rx="9" fill="currentColor" />
-              <path
-                d="M6 16h4l3-8 5 16 3-8h5"
-                fill="none"
-                stroke={theme === 'dark' ? '#081410' : '#ffffff'}
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <BrandMark size={30} />
           </span>
           <div className="he-brand-text">
             <span className="he-brand-name">{meta.name}</span>
@@ -77,7 +88,7 @@ export function App() {
           </div>
         </div>
 
-        <nav className="he-tabs" role="tablist">
+        <nav className="he-tabs" role="tablist" aria-label="视图">
           <button
             role="tab"
             aria-selected={view === 'chat'}
@@ -102,6 +113,7 @@ export function App() {
             value={model}
             onChange={event => setModel(event.target.value)}
             title="回答问题的模型"
+            aria-label="回答问题的模型"
           >
             {meta.models.map(entry => (
               <option key={entry.id} value={entry.id}>
@@ -114,22 +126,31 @@ export function App() {
             value={theme}
             onChange={event => setTheme(event.target.value as typeof theme)}
             title="主题"
+            aria-label="主题"
           >
             <option value="system">自动</option>
             <option value="light">浅色</option>
             <option value="dark">深色</option>
           </select>
-          <button className="he-key-button" onClick={() => keepKey('')} title="换一个 API Key">
+          <button
+            className="he-key-button"
+            onClick={() => keepKey('')}
+            title="换一个 API Key"
+            aria-label="换一个 API Key"
+          >
+            <span className="he-status-dot" aria-hidden />
             {apiKey === 'scripted' ? '脚本模式' : 'DeepSeek'}
           </button>
         </div>
       </header>
 
-      {view === 'chat' ? (
-        <Chat meta={meta} apiKey={apiKey} model={model} />
-      ) : (
-        <CatalogView />
-      )}
+      <div className="he-view" key={view}>
+        {view === 'chat' ? (
+          <Chat meta={meta} apiKey={apiKey} model={model} />
+        ) : (
+          <CatalogView />
+        )}
+      </div>
     </div>
   );
 }

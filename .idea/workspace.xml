@@ -4,46 +4,27 @@
     <option name="autoReloadType" value="NONE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="3b1859e3-0f49-4db6-b3f2-c9ce45147a09" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/pyproject.toml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/brain/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/brain/catalog.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/brain/data.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/brain/health.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/brain/inbound.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/brain/macros.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/brain/skills.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/brain/tools/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/brain/tools/run.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/brain/ui.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/deepseek.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/doors/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/doors/guard.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/doors/http.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/doors/settings.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/doors/turn.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/scripted.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert/sessions.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert_server.egg-info/PKG-INFO" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert_server.egg-info/SOURCES.txt" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert_server.egg-info/dependency_links.txt" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert_server.egg-info/requires.txt" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/apps/server/src/health_expert_server.egg-info/top_level.txt" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/catalogs/a2ui-health/agent-components.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/catalogs/a2ui-health/catalog.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/catalogs/a2ui-health/examples/10-log-steps.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/catalogs/a2ui-health/examples/20-sleep-report.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/catalogs/a2ui-health/examples/30-goal-progress.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/catalogs/a2ui-health/examples/40-home-overview.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/docs/HealthExpert.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/prompts/data.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/prompts/flow.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/prompts/role.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/prompts/surface-home.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/prompts/surface-inline.md" afterDir="false" />
+    <list default="true" id="3b1859e3-0f49-4db6-b3f2-c9ce45147a09" name="Changes" comment="初始化更新">
+      <change beforePath="$PROJECT_DIR$/.env.example" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/flutter/lib/main.dart" beforeDir="false" afterPath="$PROJECT_DIR$/apps/flutter/lib/main.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/flutter/lib/ui/chat_page.dart" beforeDir="false" afterPath="$PROJECT_DIR$/apps/flutter/lib/ui/chat_page.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/flutter/lib/ui/health_surface.dart" beforeDir="false" afterPath="$PROJECT_DIR$/apps/flutter/lib/ui/health_surface.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/flutter/lib/ui/key_gate_page.dart" beforeDir="false" afterPath="$PROJECT_DIR$/apps/flutter/lib/ui/key_gate_page.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/flutter/windows/flutter/generated_plugin_registrant.cc" beforeDir="false" afterPath="$PROJECT_DIR$/apps/flutter/windows/flutter/generated_plugin_registrant.cc" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/flutter/windows/flutter/generated_plugin_registrant.h" beforeDir="false" afterPath="$PROJECT_DIR$/apps/flutter/windows/flutter/generated_plugin_registrant.h" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/flutter/windows/flutter/generated_plugins.cmake" beforeDir="false" afterPath="$PROJECT_DIR$/apps/flutter/windows/flutter/generated_plugins.cmake" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/src/App.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/src/App.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/src/components/Catalog.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/src/components/Catalog.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/src/components/Chat.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/src/components/Chat.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/src/components/Home.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/src/components/Home.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/src/components/KeyGate.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/src/components/KeyGate.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/apps/web/src/styles.css" beforeDir="false" afterPath="$PROJECT_DIR$/apps/web/src/styles.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/package.json" beforeDir="false" afterPath="$PROJECT_DIR$/package.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/renderers/flutter/lib/src/components/health.dart" beforeDir="false" afterPath="$PROJECT_DIR$/renderers/flutter/lib/src/components/health.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/renderers/flutter/lib/src/theme.dart" beforeDir="false" afterPath="$PROJECT_DIR$/renderers/flutter/lib/src/theme.dart" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/renderers/react/src/components/health.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/renderers/react/src/components/health.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/renderers/react/src/styles.css" beforeDir="false" afterPath="$PROJECT_DIR$/renderers/react/src/styles.css" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -62,23 +43,23 @@
 }</component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0000183269410134" />
-      <entry key="MS500" value="1.2824131218062051" />
-      <entry key="S2" value="3.5813214268713396" />
-      <entry key="S5" value="5.248000005131588" />
-      <entry key="S10" value="6.041682524732253" />
-      <entry key="S30" value="6.660128327894223" />
-      <entry key="S60" value="6.827362733181327" />
-      <entry key="M2" value="6.912994399963335" />
-      <entry key="M5" value="6.965031377711699" />
-      <entry key="M10" value="6.98248783159126" />
-      <entry key="M15" value="6.988319021121714" />
-      <entry key="M30" value="6.994156408228755" />
-      <entry key="H1" value="6.997077428088042" />
-      <entry key="H2" value="6.998538519981994" />
-      <entry key="H4" value="6.999269211468559" />
-      <entry key="D1" value="6.99987819517161" />
-      <entry key="W1" value="6.999982599145166" />
+      <entry key="MS100" value="1.0" />
+      <entry key="MS500" value="1.0001808575192235" />
+      <entry key="S2" value="1.1835544985858093" />
+      <entry key="S5" value="1.7650891723992588" />
+      <entry key="S10" value="2.2358479164324274" />
+      <entry key="S30" value="2.7031437136441525" />
+      <entry key="S60" value="2.845564994368514" />
+      <entry key="M2" value="2.921218873468383" />
+      <entry key="M5" value="2.968114243105454" />
+      <entry key="M10" value="2.9924307173131846" />
+      <entry key="M15" value="3.0686289628179755" />
+      <entry key="M30" value="3.7397848801070652" />
+      <entry key="H1" value="5.28116931664429" />
+      <entry key="H2" value="6.997026511031942" />
+      <entry key="H4" value="8.289751833427278" />
+      <entry key="D1" value="9.680713119913738" />
+      <entry key="W1" value="9.953470572947985" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -100,23 +81,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.9659542763579099" />
-      <entry key="MS500" value="1.2733206376855983" />
-      <entry key="S2" value="3.5661702868859173" />
-      <entry key="S5" value="5.23636015214743" />
-      <entry key="S10" value="6.034372226742647" />
-      <entry key="S30" value="6.65728517182875" />
-      <entry key="S60" value="6.8258848930103335" />
-      <entry key="M2" value="6.912240972349191" />
-      <entry key="M5" value="6.96472646684934" />
-      <entry key="M10" value="6.9823347812955" />
-      <entry key="M15" value="6.988216855034281" />
-      <entry key="M30" value="6.994105258815163" />
-      <entry key="H1" value="6.997051836771618" />
-      <entry key="H2" value="6.998525720169226" />
-      <entry key="H4" value="6.999262810523267" />
-      <entry key="D1" value="6.99987712820308" />
-      <entry key="W1" value="6.999982446717555" />
+      <entry key="MS100" value="0.9138314502294005" />
+      <entry key="MS500" value="0.9823124664498097" />
+      <entry key="S2" value="1.176522279702181" />
+      <entry key="S5" value="1.758831591985649" />
+      <entry key="S10" value="2.2312845039955893" />
+      <entry key="S30" value="2.701141387959783" />
+      <entry key="S60" value="2.8444900143592706" />
+      <entry key="M2" value="2.9206617373086265" />
+      <entry key="M5" value="2.967886512686539" />
+      <entry key="M10" value="2.9923158409609076" />
+      <entry key="M15" value="3.068551157714067" />
+      <entry key="M30" value="3.739741015464237" />
+      <entry key="H1" value="5.28114173277316" />
+      <entry key="H2" value="6.997009577079073" />
+      <entry key="H4" value="8.289742183181184" />
+      <entry key="D1" value="9.680711299364148" />
+      <entry key="W1" value="9.953470306926" />
     </decayedShown>
   </component>
   <component name="ProjectColorInfo">{
@@ -128,23 +109,23 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "CidrDebugProfileConversion": "true",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.cidr.known.project.marker": "true",
-    "RunOnceActivity.readMode.enableVisualFormatting": "true",
-    "cf.first.check.clang-format": "false",
-    "cidr.known.project.marker": "true",
-    "dart.analysis.tool.window.visible": "false",
-    "git-widget-placeholder": "master",
-    "kotlin-language-version-configured": "true",
-    "last_opened_file_path": "C:/Users/fangf/Desktop/workspace/HealthExpert",
-    "settings.editor.selected.configurable": "AndroidSdkUpdater",
-    "show.migrate.to.gradle.popup": "false"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;CidrDebugProfileConversion&quot;: &quot;true&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;dart.analysis.tool.window.visible&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;feat/flutter-client&quot;,
+    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
+    &quot;last_opened_file_path&quot;: &quot;C:/Users/fangf/Desktop/workspace/HealthExpert&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;AndroidSdkUpdater&quot;,
+    &quot;show.migrate.to.gradle.popup&quot;: &quot;false&quot;
   }
-}]]></component>
+}</component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
       <changelist id="3b1859e3-0f49-4db6-b3f2-c9ce45147a09" name="Changes" comment="" />
@@ -165,5 +146,9 @@
         </entry>
       </map>
     </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="初始化更新" />
+    <option name="LAST_COMMIT_MESSAGE" value="初始化更新" />
   </component>
 </project>
