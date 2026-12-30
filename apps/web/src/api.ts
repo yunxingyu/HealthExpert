@@ -7,6 +7,13 @@
  * visit does not ask again.
  */
 
+import client from './api/client.js';
+import {useAuthStore} from './stores/authStore.js';
+import type {AuthResponse, MembershipLevel, User, UserCreate, UserUpdate} from './types.js';
+import {TOKEN_KEY} from './utils/storage.js';
+
+export type {AuthResponse, MembershipLevel, User, UserCreate, UserUpdate} from './types.js';
+
 export type Health = Record<string, unknown>;
 
 export interface ModelOption {
@@ -44,6 +51,7 @@ export interface Meta {
   keyProvided: boolean;
   runtime: string;
   backends: BackendOption[];
+  membershipLevels: MembershipLevel[];
 }
 
 /** A press, as the renderer reports it: A2UI v1.0's `A2uiRendererActionMessage`. */
@@ -145,15 +153,81 @@ export async function express(messages: unknown[]): Promise<string> {
   return body.express;
 }
 
+/** Account and user-management endpoints, JSON via the axios client. */
+export async function login(username: string, password: string): Promise<AuthResponse> {
+  const response = await client.post<AuthResponse>('/auth/login', {username, password});
+  return response.data;
+}
+
+export async function register(body: {
+  username: string;
+  password: string;
+  display_name?: string;
+}): Promise<AuthResponse> {
+  const response = await client.post<AuthResponse>('/auth/register', body);
+  return response.data;
+}
+
+export async function loadMe(): Promise<User> {
+  const response = await client.get<User>('/auth/me');
+  return response.data;
+}
+
+export async function updateMyMembership(level: string): Promise<User> {
+  const response = await client.patch<User>('/auth/me/membership', {membership_level: level});
+  return response.data;
+}
+
+export async function listUsers(): Promise<User[]> {
+  const response = await client.get<User[]>('/users');
+  return response.data;
+}
+
+export async function createUser(body: UserCreate): Promise<User> {
+  const response = await client.post<User>('/users', body);
+  return response.data;
+}
+
+export async function updateUser(id: string, body: UserUpdate): Promise<User> {
+  const response = await client.patch<User>(`/users/${encodeURIComponent(id)}`, body);
+  return response.data;
+}
+
+export async function deleteUser(id: string): Promise<void> {
+  await client.delete(`/users/${encodeURIComponent(id)}`);
+}
+
+/**
+ * `fetch` with the bearer token. A 401 means the session is gone: clear it
+ * and send the browser to the login page, then let the caller see the
+ * response and take its own non-ok branch.
+ */
+export async function authorizedFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
+  const headers = new Headers(init?.headers);
+  const token = typeof localStorage === 'undefined' ? null : localStorage.getItem(TOKEN_KEY);
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const response = await fetch(input, {...init, headers});
+  if (response.status === 401) {
+    useAuthStore.getState().logout();
+    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+      window.location.assign('/login');
+    }
+  }
+  return response;
+}
+
 /** The session the server holds, for a reload. */
 export async function loadSession(sessionId: string): Promise<{health: Health; turns: number}> {
-  const response = await fetch(api(`/api/session?sessionId=${encodeURIComponent(sessionId)}`));
+  const response = await authorizedFetch(api(`/api/session?sessionId=${encodeURIComponent(sessionId)}`));
   if (!response.ok) return {health: {}, turns: 0};
   return (await response.json()) as {health: Health; turns: number};
 }
 
 export async function resetSession(sessionId: string): Promise<void> {
-  await fetch(api('/api/session/reset'), {
+  await authorizedFetch(api('/api/session/reset'), {
     method: 'POST',
     headers: {'content-type': 'application/json'},
     body: JSON.stringify({sessionId}),
@@ -167,7 +241,7 @@ export async function resetSession(sessionId: string): Promise<void> {
  * `{type: 'error'}` event, so the transcript always says what happened.
  */
 export async function* chat(request: ChatRequest): AsyncGenerator<ChatEvent> {
-  const response = await fetch(api('/api/chat'), {
+  const response = await authorizedFetch(api('/api/chat'), {
     method: 'POST',
     headers: {'content-type': 'application/json'},
     body: JSON.stringify(request),
