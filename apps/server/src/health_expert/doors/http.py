@@ -29,6 +29,7 @@ from fastapi.responses import (
     StreamingResponse,
 )
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .. import ROOT
 from ..brain import data, inbound
@@ -385,7 +386,12 @@ def mount_clients() -> None:
     )
 
     @app.exception_handler(404)
-    async def spa_fallback(request: Request, _exc: Any) -> Any:
+    async def spa_fallback(request: Request, exc: Any) -> Any:
+        # An endpoint that raises its own 404 (e.g. an unknown user id) keeps
+        # its `detail`, the shape every other API error uses. Only unmatched
+        # routes fall through to the SPA below.
+        if isinstance(exc, StarletteHTTPException) and exc.detail != "Not Found":
+            return _no_store({"detail": exc.detail}, 404)
         # A single-page app owns its own routing, so an unknown path that is
         # not an API path is a route the client knows about and the server
         # does not. An API path stays a 404, or a typo in a fetch silently
