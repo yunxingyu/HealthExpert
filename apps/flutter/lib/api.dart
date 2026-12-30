@@ -2,7 +2,8 @@
 ///
 /// The contract is in `docs/transport.md`; this file is only the client side
 /// of it, mirroring `apps/web/src/api.ts`. The API key is sent in the request
-/// body, used once, and never stored on the server.
+/// body, used once, and never stored on the server. Account requests carry the
+/// session token as `Authorization: Bearer`.
 library;
 
 import 'dart:convert';
@@ -25,6 +26,29 @@ Map<String, Object?> _map(Object? value) =>
 List<Object?> _list(Object? value) =>
     value is List ? value : const <Object?>[];
 
+/// One membership tier, as `/api/meta` describes it.
+class MembershipLevel {
+  const MembershipLevel({
+    required this.code,
+    required this.label,
+    required this.rank,
+    required this.description,
+  });
+
+  factory MembershipLevel.fromJson(Map<String, Object?> json) =>
+      MembershipLevel(
+        code: _str(json['code']),
+        label: _str(json['label']),
+        rank: _int(json['rank']),
+        description: _str(json['description']),
+      );
+
+  final String code;
+  final String label;
+  final int rank;
+  final String description;
+}
+
 /// What `/api/meta` says the client needs to configure itself.
 class Meta {
   const Meta({
@@ -33,6 +57,7 @@ class Meta {
     required this.defaultModel,
     required this.keyProvided,
     required this.openers,
+    this.membershipLevels = const [],
   });
 
   factory Meta.fromJson(Map<String, Object?> json) => Meta(
@@ -44,6 +69,10 @@ class Meta {
       for (final Object? opener in _list(json['openers']))
         if (opener is String) opener,
     ],
+    membershipLevels: [
+      for (final Object? level in _list(json['membershipLevels']))
+        if (level is Map) MembershipLevel.fromJson(level.cast<String, Object?>()),
+    ],
   );
 
   final String name;
@@ -51,6 +80,66 @@ class Meta {
   final String defaultModel;
   final bool keyProvided;
   final List<String> openers;
+  final List<MembershipLevel> membershipLevels;
+}
+
+/// A signed-in account, as `/api/auth/*` returns it.
+class User {
+  const User({
+    required this.id,
+    required this.username,
+    this.displayName,
+    this.email,
+    this.role = 'user',
+    this.membershipLevel = 'free',
+    this.isActive = true,
+    this.lastLoginAt,
+  });
+
+  factory User.fromJson(Map<String, Object?> json) {
+    final String role = _str(json['role']);
+    final String level = _str(json['membership_level']);
+    return User(
+      id: _str(json['id']),
+      username: _str(json['username']),
+      displayName: _optStr(json['display_name']),
+      email: _optStr(json['email']),
+      role: role.isEmpty ? 'user' : role,
+      membershipLevel: level.isEmpty ? 'free' : level,
+      isActive: json['is_active'] is bool ? json['is_active'] as bool : true,
+      lastLoginAt: _optStr(json['last_login_at']),
+    );
+  }
+
+  final String id;
+  final String username;
+  final String? displayName;
+  final String? email;
+  final String role;
+  final String membershipLevel;
+  final bool isActive;
+  final String? lastLoginAt;
+
+  bool get isAdmin => role == 'admin';
+}
+
+/// A successful login or registration: the bearer token and its account.
+class AuthResult {
+  const AuthResult({required this.token, required this.user});
+
+  final String token;
+  final User user;
+}
+
+/// A non-2xx response from an account endpoint.
+class ApiException implements Exception {
+  const ApiException(this.statusCode, this.message);
+
+  final int statusCode;
+  final String message;
+
+  @override
+  String toString() => message;
 }
 
 /// Everything a turn's request carries.
@@ -58,6 +147,7 @@ class ChatRequest {
   const ChatRequest({
     required this.sessionId,
     required this.apiKey,
+    required this.token,
     this.message,
     this.model,
     this.a2ui,
@@ -69,6 +159,7 @@ class ChatRequest {
 
   final String sessionId;
   final String apiKey;
+  final String token;
   final String? message;
   final String? model;
   final Object? a2ui;
@@ -222,6 +313,11 @@ class ErrorEvent extends ChatEvent {
   final bool? retryable;
 }
 
+/// The bearer token was rejected; the app should sign the user out.
+class AuthExpiredEvent extends ChatEvent {
+  const AuthExpiredEvent();
+}
+
 class DoneEvent extends ChatEvent {
   const DoneEvent({this.stopReason});
   final String? stopReason;
@@ -252,17 +348,138 @@ Future<Meta> loadMeta({http.Client? client}) async {
   }
 }
 
+Object? _decodeBody(http.Response response) =>
+    jsonDecode(utf8.decode(response.bodyBytes));
+
+ApiException _apiError(http.Response response) {
+  final String? reason = response.reasonPhrase;
+  String message = reason != null && reason.isNotEmpty
+      ? reason
+      : 'request failed (${response.statusCode})';
+  try {
+    final Object? parsed = _decodeBody(response);
+    if (parsed is Map && parsed['detail'] is String) {
+      final String detail = parsed['detail'] as String;
+      if (detail.isNotEmpty) message = detail;
+    }
+  } catch (_) {
+    // The status text is all there is.
+  }
+  return ApiException(response.statusCode, message);
+}
+
+AuthResult _authResult(http.Response response) {
+  final Map<String, Object?> body = _map(_decodeBody(response));
+  return AuthResult(
+    token: _str(body['access_token']),
+    user: User.fromJson(_map(body['user'])),
+  );
+}
+
+/// Signs in and returns the bearer token with its account.
+Future<AuthResult> login(
+  String username,
+  String password, {
+  http.Client? client,
+}) async {
+  final http.Client c = client ?? http.Client();
+  try {
+    final http.Response response = await c.post(
+      Uri.parse('$serverOrigin/api/auth/login'),
+      headers: const {'content-type': 'application/json'},
+      body: jsonEncode({'username': username, 'password': password}),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _apiError(response);
+    }
+    return _authResult(response);
+  } finally {
+    if (client == null) c.close();
+  }
+}
+
+/// Creates an account and signs it in.
+Future<AuthResult> register(
+  String username,
+  String password, {
+  String? displayName,
+  http.Client? client,
+}) async {
+  final http.Client c = client ?? http.Client();
+  try {
+    final http.Response response = await c.post(
+      Uri.parse('$serverOrigin/api/auth/register'),
+      headers: const {'content-type': 'application/json'},
+      body: jsonEncode({
+        'username': username,
+        'password': password,
+        if (displayName != null) 'display_name': displayName,
+      }),
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw _apiError(response);
+    }
+    return _authResult(response);
+  } finally {
+    if (client == null) c.close();
+  }
+}
+
+/// The account the bearer [token] belongs to.
+Future<User> fetchMe(String token, {http.Client? client}) async {
+  final http.Client c = client ?? http.Client();
+  try {
+    final http.Response response = await c.get(
+      Uri.parse('$serverOrigin/api/auth/me'),
+      headers: {'authorization': 'Bearer $token'},
+    );
+    if (response.statusCode != 200) {
+      throw _apiError(response);
+    }
+    return User.fromJson(_map(_decodeBody(response)));
+  } finally {
+    if (client == null) c.close();
+  }
+}
+
+/// Moves the signed-in account to membership level [level].
+Future<User> updateMyMembership(
+  String token,
+  String level, {
+  http.Client? client,
+}) async {
+  final http.Client c = client ?? http.Client();
+  try {
+    final http.Response response = await c.patch(
+      Uri.parse('$serverOrigin/api/auth/me/membership'),
+      headers: {
+        'content-type': 'application/json',
+        'authorization': 'Bearer $token',
+      },
+      body: jsonEncode({'membership_level': level}),
+    );
+    if (response.statusCode != 200) {
+      throw _apiError(response);
+    }
+    return User.fromJson(_map(_decodeBody(response)));
+  } finally {
+    if (client == null) c.close();
+  }
+}
+
 /// One turn, as server-sent events.
 ///
 /// Never throws: a refused request or a broken stream is reported as an
-/// [ErrorEvent], so the transcript always says what happened. A frame that is
-/// not JSON, or names an event type this client does not know, is dropped.
+/// [ErrorEvent], and a rejected bearer token as an [AuthExpiredEvent], so the
+/// transcript always says what happened. A frame that is not JSON, or names an
+/// event type this client does not know, is dropped.
 Stream<ChatEvent> chat(ChatRequest request, {http.Client? client}) async* {
   final http.Client c = client ?? http.Client();
   try {
     final http.Request req =
         http.Request('POST', Uri.parse('$serverOrigin/api/chat'))
           ..headers['content-type'] = 'application/json'
+          ..headers['authorization'] = 'Bearer ${request.token}'
           ..body = jsonEncode(request.toJson());
 
     final http.StreamedResponse response;
@@ -270,6 +487,16 @@ Stream<ChatEvent> chat(ChatRequest request, {http.Client? client}) async* {
       response = await c.send(req);
     } catch (error) {
       yield ErrorEvent('$error');
+      return;
+    }
+
+    if (response.statusCode == 401) {
+      try {
+        await response.stream.drain<void>();
+      } catch (_) {
+        // The expiry is all the caller needs.
+      }
+      yield const AuthExpiredEvent();
       return;
     }
 
