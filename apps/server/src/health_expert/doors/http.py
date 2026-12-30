@@ -16,12 +16,14 @@ with it; a deployment may carry its own, and then the UI stops asking.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import (
     FileResponse,
     JSONResponse,
@@ -32,13 +34,15 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .. import ROOT
-from ..brain import data, inbound
+from ..brain import data, inbound, membership
 from ..brain import health as model
 from ..brain.skills import describe_all_skills
 from ..brain.ui import STANDING_SURFACES
+from ..models.user import User
 from ..sessions import SessionStore
-from . import guard
+from . import bootstrap, guard
 from .api.router import api_router
+from .deps import get_current_user
 from .settings import DEFAULT_MODEL, _today
 from .turn import TurnRequest, TurnResult, run_turn, ui_events
 
@@ -88,7 +92,15 @@ def _shared_key_refused(request: Any, own_key: str) -> bool:
     return not guard.SHARED_KEY_LIMIT.allow(address)
 
 
-app = FastAPI(title="HealthExpert", docs_url=None, redoc_url=None)
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Bring the schema up to date and seed the first admin before serving."""
+    await asyncio.to_thread(bootstrap.run_migrations)
+    await bootstrap.ensure_admin()
+    yield
+
+
+app = FastAPI(title="HealthExpert", docs_url=None, redoc_url=None, lifespan=lifespan)
 app.include_router(api_router, prefix="/api")
 
 
@@ -108,6 +120,7 @@ async def meta() -> JSONResponse:
         "defaultModel": DEFAULT_MODEL,
         "defaultSkill": "express-modular",
         "models": MODELS,
+        "membershipLevels": membership.describe_levels(),
         "surfaces": SURFACES,
         "skills": describe_all_skills(),
         # What an empty conversation offers to say first.
@@ -162,19 +175,32 @@ async def express(request: Request) -> JSONResponse:
 
 
 @app.get("/api/session")
-async def get_session(sessionId: str = "") -> JSONResponse:
+async def get_session(
+    sessionId: str = "",
+    user: User = Depends(get_current_user),  # noqa: B008 - FastAPI dependency
+) -> JSONResponse:
     if not sessionId:
         raise HTTPException(status_code=400, detail="sessionId is required")
-    session = sessions.get(sessionId)
+    session = sessions.peek(sessionId)
+    if session is None:
+        return _no_store({"health": {}, "turns": 0})
+    if session.user_id not in (None, str(user.id)):
+        raise HTTPException(status_code=403, detail="This session belongs to another user")
     return _no_store({"health": session.health, "turns": session.turns})
 
 
 @app.post("/api/session/reset")
-async def reset_session(request: Request) -> JSONResponse:
+async def reset_session(
+    request: Request,
+    user: User = Depends(get_current_user),  # noqa: B008 - FastAPI dependency
+) -> JSONResponse:
     body = await _json_body(request)
     session_id = body.get("sessionId")
     if not session_id:
         raise HTTPException(status_code=400, detail="sessionId is required")
+    session = sessions.peek(str(session_id))
+    if session is not None and session.user_id not in (None, str(user.id)):
+        raise HTTPException(status_code=403, detail="This session belongs to another user")
     sessions.reset(str(session_id))
     return _no_store({"ok": True})
 
@@ -206,7 +232,10 @@ def _host_action_patch(action: inbound.SurfaceAction) -> dict[str, Any] | None:
 
 
 @app.post("/api/chat")
-async def chat(request: Request) -> StreamingResponse:
+async def chat(
+    request: Request,
+    user: User = Depends(get_current_user),  # noqa: B008 - FastAPI dependency
+) -> StreamingResponse:
     """One turn, as server-sent events. The request and events are `docs/transport.md`."""
     body = await _json_body(request)
     api_key = (str(body.get("apiKey") or "").strip() or guard.server_key()).strip()
@@ -220,6 +249,10 @@ async def chat(request: Request) -> StreamingResponse:
 
     session_id = str(body.get("sessionId") or sessions.new_id())
     session = sessions.get(session_id)
+    if session.user_id is None:
+        session.user_id = str(user.id)
+    elif session.user_id != str(user.id):
+        raise HTTPException(status_code=403, detail="This session belongs to another user")
     renderer = inbound.read(body)
     canvas = session.canvas
     unrenderable = canvas.negotiate(renderer.capabilities)

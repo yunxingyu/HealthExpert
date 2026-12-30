@@ -51,6 +51,9 @@ class Session:
     #: from `turns`: a turn that failed still drew a card, and its id is not
     #: reused.
     inline_surfaces: int = 0
+    #: The account the conversation belongs to, bound on first authenticated
+    #: access. `None` until then.
+    user_id: str | None = None
 
     def next_inline_surface_id(self, held: Any = ()) -> str:
         """A fresh id for an inline card, never one the renderer holds."""
@@ -82,6 +85,13 @@ class SessionStore:
             _, session = found
             self._sessions[session_id] = (time.monotonic(), session)
             return session
+
+    def peek(self, session_id: str) -> Session | None:
+        """The session if it exists, else None — never creates, never refreshes TTL."""
+        with self._lock:
+            self._expire_locked()
+            found = self._sessions.get(session_id)
+            return found[1] if found is not None else None
 
     def save(
         self,
