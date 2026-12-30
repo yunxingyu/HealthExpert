@@ -20,7 +20,7 @@ from __future__ import annotations
 import os
 import threading
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from collections.abc import Iterable
 from typing import Any
 
@@ -93,12 +93,23 @@ class LoginAttempts:
     Once `max_attempts` failures land inside `window_seconds`, that username
     is refused before the database is touched. A successful login clears the
     record, so one typo does not count forever.
+
+    The tracked usernames are capped at `max_accounts`. Overflow evicts the
+    least-recently-used username, not the whole map: clearing everything
+    would let an attacker flush a target's block by spraying cheap failures
+    at other usernames. `blocked` and `record_failure` both count as use.
     """
 
-    def __init__(self, max_attempts: int = 10, window_seconds: float = 300.0) -> None:
+    def __init__(
+        self,
+        max_attempts: int = 10,
+        window_seconds: float = 300.0,
+        max_accounts: int = _MAX_LOGIN_ACCOUNTS,
+    ) -> None:
         self.max_attempts = max_attempts
         self.window_seconds = window_seconds
-        self._failures: dict[str, deque[float]] = {}
+        self.max_accounts = max_accounts
+        self._failures: OrderedDict[str, deque[float]] = OrderedDict()
         self._lock = threading.Lock()
 
     def _live(self, username: str, moment: float) -> deque[float]:
@@ -108,23 +119,27 @@ class LoginAttempts:
         while stamps and moment - stamps[0] > self.window_seconds:
             stamps.popleft()
         if not stamps:
-            self._failures.pop(username, None)
+            del self._failures[username]
         return stamps
 
     def blocked(self, username: str) -> bool:
         with self._lock:
-            return len(self._live(username, time.monotonic())) >= self.max_attempts
+            stamps = self._live(username, time.monotonic())
+            if stamps:
+                self._failures.move_to_end(username)
+            return len(stamps) >= self.max_attempts
 
     def record_failure(self, username: str) -> None:
         moment = time.monotonic()
         with self._lock:
-            if len(self._failures) > _MAX_LOGIN_ACCOUNTS:
-                self._failures.clear()
             stamps = self._live(username, moment)
             if not stamps:
                 stamps = deque()
                 self._failures[username] = stamps
+            self._failures.move_to_end(username)
             stamps.append(moment)
+            while len(self._failures) > self.max_accounts:
+                self._failures.popitem(last=False)
 
     def clear(self, username: str) -> None:
         with self._lock:

@@ -1,6 +1,6 @@
 import pytest
 from fastapi import HTTPException
-from health_expert.doors.guard import LOGIN_ATTEMPTS
+from health_expert.doors.guard import LOGIN_ATTEMPTS, LoginAttempts
 
 
 async def _bearer(client, username, password="secret123"):
@@ -99,3 +99,18 @@ async def test_require_membership_compares_levels():
     assert await dep(user=plus) is plus
     with pytest.raises(HTTPException):
         await dep(user=SimpleNamespace(membership_level="vip"))
+
+
+def test_login_attempts_evict_lru_without_unblocking_target():
+    attempts = LoginAttempts(max_attempts=2, window_seconds=300.0, max_accounts=2)
+    attempts.record_failure("target")
+    attempts.record_failure("target")
+    assert attempts.blocked("target")
+    for index in range(10):
+        assert attempts.blocked("target")
+        attempts.record_failure(f"other{index}")
+        assert attempts.blocked("target")
+        assert "target" in attempts._failures
+        assert len(attempts._failures) <= 2
+    assert "other0" not in attempts._failures
+    assert "other9" in attempts._failures
