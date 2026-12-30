@@ -70,6 +70,8 @@ class Agent extends ChangeNotifier {
   Agent({
     required this._surfaces,
     required this._apiKey,
+    required this._token,
+    this._onAuthExpired,
     this._model,
     ChatRunner? run,
   }) : _run = run ?? _defaultRun {
@@ -87,6 +89,8 @@ class Agent extends ChangeNotifier {
 
   final Surfaces _surfaces;
   final String _apiKey;
+  final String _token;
+  final void Function()? _onAuthExpired;
   final String? _model;
   final ChatRunner _run;
 
@@ -132,6 +136,7 @@ class Agent extends ChangeNotifier {
     final ChatRequest request = ChatRequest(
       sessionId: sessionId,
       apiKey: _apiKey,
+      token: _token,
       message: message,
       model: _model,
       a2ui: outbound.isEmpty
@@ -207,6 +212,12 @@ class Agent extends ChangeNotifier {
         this.health = health;
       case ResumeEvent(:final health):
         this.health = health;
+      case AuthExpiredEvent():
+        _onAuthExpired?.call();
+        reply.text = reply.text.isEmpty
+            ? '登录已过期，请重新登录'
+            : '${reply.text}\n登录已过期，请重新登录';
+        reply.answered = true;
       case ErrorEvent(:final message):
         reply.text = reply.text.isEmpty ? message : '${reply.text}\n$message';
       case DoneEvent():

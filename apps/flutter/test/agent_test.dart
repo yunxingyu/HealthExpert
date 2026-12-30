@@ -25,6 +25,7 @@ void main() {
     final agent = Agent(
       surfaces: await Surfaces.load(),
       apiKey: 'scripted',
+      token: 't',
       run: (req) {
         requests.add(req);
         return Future.value(
@@ -58,6 +59,7 @@ void main() {
       final agent = Agent(
         surfaces: await Surfaces.load(),
         apiKey: 'scripted',
+        token: 't',
         run: (req) {
           requests.add(req);
           return Future.value(
@@ -85,6 +87,7 @@ void main() {
     final agent = Agent(
       surfaces: await Surfaces.load(),
       apiKey: 'scripted',
+      token: 't',
       run: (req) {
         requests.add(req);
         return completer.future;
@@ -103,6 +106,7 @@ void main() {
     final agent = Agent(
       surfaces: await Surfaces.load(),
       apiKey: 'scripted',
+      token: 't',
       run: (req) => Future.value(
         Stream.fromIterable(const [
           UsageEvent(
@@ -137,6 +141,7 @@ void main() {
     Agent(
       surfaces: surfaces,
       apiKey: 'scripted',
+      token: 't',
       run: (req) {
         requests.add(req);
         return Future.value(const Stream<ChatEvent>.empty());
@@ -166,6 +171,7 @@ void main() {
     final Agent agent = Agent(
       surfaces: surfaces,
       apiKey: 'scripted',
+      token: 't',
       run: (req) {
         requests.add(req);
         if (requests.length == 1) return completer.future;
@@ -190,5 +196,67 @@ void main() {
     expect(requests, hasLength(2));
     expect(requests.last.a2ui, isNull);
     expect(requests.last.message, 'typed next message');
+  });
+
+  test('sends the token on every request', () async {
+    ChatRequest? captured;
+    final agent = Agent(
+      surfaces: await Surfaces.load(),
+      apiKey: 'scripted',
+      token: 't',
+      run: (req) {
+        captured = req;
+        return Future.value(const Stream<ChatEvent>.empty());
+      },
+    );
+    await agent.send(message: 'hi');
+    expect(captured, isNotNull);
+    expect(captured!.token, 't');
+  });
+
+  test(
+    'auth expiry calls onAuthExpired and appends the re-login prompt',
+    () async {
+      int expired = 0;
+      final agent = Agent(
+        surfaces: await Surfaces.load(),
+        apiKey: 'scripted',
+        token: 't',
+        onAuthExpired: () => expired += 1,
+        run: (req) => Future.value(
+          Stream.fromIterable(const [
+            TextEvent('部分回复', 0),
+            AuthExpiredEvent(),
+          ]),
+        ),
+      );
+      await agent.send(message: 'hi');
+      expect(expired, 1);
+      final ChatEntry reply = agent.entries
+          .where((e) => e.kind == ChatEntryKind.model)
+          .single;
+      expect(reply.text, '部分回复\n登录已过期，请重新登录');
+      expect(reply.answered, true);
+    },
+  );
+
+  test('auth expiry with no text shows the re-login prompt alone', () async {
+    int expired = 0;
+    final agent = Agent(
+      surfaces: await Surfaces.load(),
+      apiKey: 'scripted',
+      token: 't',
+      onAuthExpired: () => expired += 1,
+      run: (req) =>
+          Future.value(Stream.fromIterable(const [AuthExpiredEvent()])),
+    );
+    await agent.send(message: 'hi');
+    expect(expired, 1);
+    final ChatEntry reply = agent.entries
+        .where((e) => e.kind == ChatEntryKind.model)
+        .single;
+    expect(reply.text, '登录已过期，请重新登录');
+    expect(reply.answered, true);
+    expect(agent.streaming, false);
   });
 }
