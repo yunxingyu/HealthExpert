@@ -14,6 +14,9 @@ dist/
 # Env and secrets
 .env
 
+# Local data (default SQLite database lives here)
+data/
+
 # Editors and OS
 .vscode/
 .idea/

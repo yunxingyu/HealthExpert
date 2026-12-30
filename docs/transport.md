@@ -4,6 +4,11 @@
 消息（action / error + 元数据），代理 → 渲染器方向是 A2UI v1.0 的
 createSurface / updateComponents / updateDataModel / deleteSurface。
 
+`/api/chat`、`GET /api/session`、`POST /api/session/reset` 需要请求头
+`Authorization: Bearer <JWT>`（JWT 来自 `/api/auth/login` 或
+`/api/auth/register`）。`/api/meta`、`/api/catalog`、`/api/express`、
+`/api/healthz` 保持公开。错误响应为 JSON `{"detail": …}`。
+
 ## 请求（POST /api/chat）
 
 ```json
@@ -26,6 +31,12 @@ createSurface / updateComponents / updateDataModel / deleteSurface。
 
 `apiKey` 只随本次请求使用，服务器不保存。`scripted` 选中脚本模型。
 `resume.health` 是客户端带回的健康记录，让任何实例都能接上对话。
+
+请求头：`Authorization: Bearer <JWT>`。会话首次被访问时绑定当前用户；之后
+其他用户携带同一 `sessionId` 请求 `/api/chat`、`GET /api/session` 或
+`POST /api/session/reset` 返回 403
+`{"detail": "This session belongs to another user"}`。缺少 `apiKey` 且服务器
+未配置 `DEEPSEEK_API_KEY` 时返回 401；服务器共享 Key 超出限流返回 429。
 
 ## 事件（SSE，每行 `data: {…}`）
 
@@ -53,8 +64,60 @@ createSurface / updateComponents / updateDataModel / deleteSurface。
 
 ## 其他端点
 
-- `GET /api/meta` — 客户端自配置（模型列表、opener、catalogId…）
+公开（无需 token）：
+
+- `GET /api/meta` — 客户端自配置（模型列表、opener、catalogId…），并包含
+  `membershipLevels`：`[{code, label, rank, description}]`，即 `free` /
+  `plus` / `premium` 三档（`no-store`）
 - `GET /api/catalog` — 完整 catalog.json
 - `POST /api/express` — 一组消息解编译为 Express（Wire 视图）
-- `GET /api/session?sessionId=` / `POST /api/session/reset`
 - `GET /api/healthz` — 存活与持有会话数
+
+需登录（`Authorization: Bearer`）：
+
+- `GET /api/session?sessionId=` — 返回 `{health, turns}`；缺失 `sessionId` 400；
+  会话不存在返回 `{health: {}, turns: 0}`；属于其他用户 403
+- `POST /api/session/reset` — body `{sessionId}`；缺失 400；属于其他用户 403；
+  成功 `{ok: true}`
+- `POST /api/chat` — 见上
+
+### 账号与会员（`/api/auth`）
+
+`TokenResponse` = `{access_token, token_type: "bearer", user}`；
+`UserResponse` = `{id, username, display_name, email, role, membership_level,
+is_active, created_at, last_login_at}`（不含密码哈希）。
+
+| 方法与路径 | 鉴权 | 请求体 | 成功 | 错误 |
+| --- | --- | --- | --- | --- |
+| `POST /api/auth/register` | 公开 | `{username, password, display_name?}` | 201 `TokenResponse`（注册即登录；角色 `user`、等级 `free`） | 400 用户名为空或密码不合规（至少 6 位、最多 72 字节）；409 用户名已存在；422 字段校验失败 |
+| `POST /api/auth/login` | 公开 | `{username, password}` | 200 `TokenResponse` | 401 `Invalid credentials`；403 `Account deleted` / `Account disabled`；429 同一用户名 5 分钟内失败 10 次 |
+| `GET /api/auth/me` | Bearer | — | 200 `UserResponse` | 401 |
+| `PATCH /api/auth/me/membership` | Bearer | `{membership_level}` | 200 更新后的 `UserResponse`（任何登录用户可把自己的等级切到任一合法等级） | 422 未知等级 |
+
+### 用户管理（`/api/users`，仅 admin）
+
+所有路由要求 `Authorization: Bearer` 且当前用户角色为 `admin`：未登录或
+token 无效 401，非管理员 403 `Admin access required`。
+
+| 方法与路径 | 请求体 | 成功 | 错误 |
+| --- | --- | --- | --- |
+| `GET /api/users` | — | 200 未删除用户列表（按 `created_at`、`username` 升序） | 401 / 403 |
+| `POST /api/users` | `{username, password, display_name?, email?, role, membership_level, is_active?}` | 201 `UserResponse` | 400 用户名不合规或密码不合规；409 用户名已存在；422 字段/等级非法 |
+| `PATCH /api/users/{id}` | 任意子集 `{display_name, email, password, role, membership_level, is_active}` | 200 `UserResponse` | 404 用户不存在或已删除；422 等级/角色非法；400 违反管理员不变量 |
+| `DELETE /api/users/{id}` | — | 204（软删除：写 `deleted_at` 并禁用） | 404 用户不存在或已删除；400 删除自己或最后一个可用管理员 |
+
+管理员不变量：不能取消自己的管理员角色、不能禁用或删除自己、不能把最后一个
+可用管理员降级/禁用/删除（均 400）。已禁用或已删除的管理员不算可用管理员。
+
+### 401 行为
+
+受保护端点缺失、无效或过期的 token，或 token 所属用户已被禁用/软删除，返回
+401 `{"detail": "Could not validate credentials"}`（响应头
+`WWW-Authenticate: Bearer`）。客户端收到 401 应清除本地登录态并回到登录页：
+
+- Web：axios 拦截器（`api/client.ts`）与 `api.ts` 的 `authorizedFetch` 在
+  任何带 token 的请求收到 401 时登出并跳转 `/login`（登录/注册接口自身的
+  401 除外）。
+- Flutter：对话流的 401 不产出普通 `error` 事件，而是产出
+  `AuthExpiredEvent`，由 `Agent` 回调清登录态回到登录页；启动时 `fetchMe`
+  只在 401/403 时清除 token，网络故障保留 token。
