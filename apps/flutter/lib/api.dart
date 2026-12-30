@@ -413,7 +413,7 @@ Future<AuthResult> register(
       body: jsonEncode({
         'username': username,
         'password': password,
-        if (displayName != null) 'display_name': displayName,
+        'display_name': ?displayName,
       }),
     );
     if (response.statusCode < 200 || response.statusCode >= 300) {
