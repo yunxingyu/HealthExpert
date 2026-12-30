@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -38,6 +39,7 @@ from ..brain import data, inbound, membership
 from ..brain import health as model
 from ..brain.skills import describe_all_skills
 from ..brain.ui import STANDING_SURFACES
+from ..config import DEFAULT_SECRET_KEY, settings
 from ..models.user import User
 from ..sessions import SessionStore
 from . import bootstrap, guard
@@ -66,6 +68,8 @@ MODELS = [
 
 SURFACES = ["inline", "home"]
 
+logger = logging.getLogger(__name__)
+
 sessions = SessionStore()
 
 OPENERS = [
@@ -92,9 +96,22 @@ def _shared_key_refused(request: Any, own_key: str) -> bool:
     return not guard.SHARED_KEY_LIMIT.allow(address)
 
 
+def _warn_default_secret() -> None:
+    """Say so when the signing secret is still the development placeholder.
+
+    With the default secret anyone can forge an admin token, so a deployment
+    that never set SECRET_KEY should not be able to miss it.
+    """
+    if settings.SECRET_KEY == DEFAULT_SECRET_KEY:
+        logger.warning(
+            "Using default SECRET_KEY — set SECRET_KEY in .env or the environment"
+        )
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Bring the schema up to date and seed the first admin before serving."""
+    _warn_default_secret()
     await asyncio.to_thread(bootstrap.run_migrations)
     await bootstrap.ensure_admin()
     yield
@@ -126,7 +143,7 @@ async def meta() -> JSONResponse:
         # What an empty conversation offers to say first.
         "openers": OPENERS,
         # True when the deployment carries its own key and the UI need not ask.
-        "keyProvided": bool(os.environ.get("DEEPSEEK_API_KEY")),
+        "keyProvided": bool(guard.server_key()),
         "runtime": "python",
         # One runtime: DeepSeek's chat completions, driven from this server.
         "backends": [
@@ -241,7 +258,7 @@ async def chat(
     api_key = (str(body.get("apiKey") or "").strip() or guard.server_key()).strip()
     if not api_key:
         raise HTTPException(
-            status_code=401,
+            status_code=400,
             detail="A DeepSeek API key is required. Send it as `apiKey` in the body.",
         )
     if _shared_key_refused(request, str(body.get("apiKey") or "")):

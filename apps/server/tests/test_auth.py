@@ -61,6 +61,23 @@ async def test_login_rate_limit_blocks_after_ten_failures(client, make_user):
 
 
 @pytest.mark.asyncio
+async def test_register_rate_limit_returns_429(client, monkeypatch):
+    from health_expert.doors import guard
+
+    monkeypatch.setattr(guard, "REGISTER_LIMIT", guard.RateLimit(2))
+    for name in ("fresh1", "fresh2"):
+        res = await client.post(
+            "/api/auth/register", json={"username": name, "password": "secret123"}
+        )
+        assert res.status_code == 201
+    blocked = await client.post(
+        "/api/auth/register", json={"username": "fresh3", "password": "secret123"}
+    )
+    assert blocked.status_code == 429
+    assert "registrations" in blocked.json()["detail"]
+
+
+@pytest.mark.asyncio
 async def test_old_token_is_rejected_after_disable(client, sessionmaker, make_user):
     user = await make_user(username="alice")
     headers = await _bearer(client, "alice")

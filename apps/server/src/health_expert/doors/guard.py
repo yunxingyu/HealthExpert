@@ -74,6 +74,10 @@ class RateLimit:
             stamps.append(moment)
             return True
 
+    def reset(self) -> None:
+        with self._lock:
+            self._seen.clear()
+
 
 SHARED_KEY_LIMIT = RateLimit(SHARED_KEY_TURNS_PER_HOUR)
 
@@ -82,6 +86,11 @@ LIMITED = (
     "This demo's shared key has reached its limit for now. Add your own DeepSeek "
     "key (it stays in your browser) to keep going."
 )
+
+#: Registrations per address per hour. Registration is public and hashes a
+#: password with bcrypt, so it is throttled like the shared key.
+REGISTER_PER_HOUR = int(os.environ.get("REGISTER_PER_HOUR", "30"))
+REGISTER_LIMIT = RateLimit(REGISTER_PER_HOUR)
 
 
 _MAX_LOGIN_ACCOUNTS = 10_000

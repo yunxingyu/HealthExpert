@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from ...database import get_db
 from ...models.user import User
@@ -72,11 +73,12 @@ async def create_user(
     if len(username) > MAX_USERNAME_LENGTH:
         raise HTTPException(status_code=400, detail="用户名过长（最多 100 个字符）")
     await ensure_username_unique(db, username)
+    password_hash = await run_in_threadpool(hash_user_password, body.password)
     user = User(
         username=username,
         display_name=_clean_optional(body.display_name),
         email=_clean_optional(body.email),
-        password_hash=hash_user_password(body.password),
+        password_hash=password_hash,
         role=body.role,
         membership_level=body.membership_level,
         is_active=body.is_active,
@@ -100,7 +102,9 @@ async def update_user(
     if "password" in updates:
         password = updates.pop("password")
         if password:
-            updates["password_hash"] = hash_user_password(password)
+            updates["password_hash"] = await run_in_threadpool(
+                hash_user_password, password
+            )
     # Null is not a value for these columns; an explicit null means "leave it".
     for field in ("role", "membership_level", "is_active"):
         if field in updates and updates[field] is None:

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from ...brain import membership
 from ...database import get_db
@@ -39,17 +40,28 @@ def _token_response(user: User) -> TokenResponse:
     status_code=status.HTTP_201_CREATED,
 )
 async def register(
-    body: RegisterRequest, db: AsyncSession = Depends(get_db)  # noqa: B008 - FastAPI dependency
+    request: Request,
+    body: RegisterRequest,
+    db: AsyncSession = Depends(get_db),  # noqa: B008 - FastAPI dependency
 ) -> TokenResponse:
+    address = guard.client_address(
+        request.headers, request.client.host if request.client else None
+    )
+    if not guard.REGISTER_LIMIT.allow(address):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many registrations from this address. Try again later.",
+        )
     username = body.username.strip()
     if not username:
         raise HTTPException(status_code=400, detail="用户名不能为空")
     await ensure_username_unique(db, username)
     display_name = (body.display_name or "").strip() or None
+    password_hash = await run_in_threadpool(hash_user_password, body.password)
     user = User(
         username=username,
         display_name=display_name,
-        password_hash=hash_user_password(body.password),
+        password_hash=password_hash,
         role="user",
         membership_level=membership.DEFAULT_LEVEL,
     )
@@ -70,7 +82,10 @@ async def login(body: UserLogin, db: AsyncSession = Depends(get_db)) -> TokenRes
     user = (
         await db.execute(select(User).where(User.username == username))
     ).scalar_one_or_none()
-    if user is None or not verify_password(body.password, user.password_hash):
+    verified = user is not None and await run_in_threadpool(
+        verify_password, body.password, user.password_hash
+    )
+    if not verified:
         guard.LOGIN_ATTEMPTS.record_failure(username)
         raise HTTPException(status_code=401, detail="Invalid credentials")
     if user.deleted_at is not None:

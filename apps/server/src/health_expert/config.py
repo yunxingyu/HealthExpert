@@ -9,6 +9,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from . import ROOT
 
+#: The development placeholder JWT secret; startup warns while it is in use.
+DEFAULT_SECRET_KEY = "change-me-in-production"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -20,7 +23,7 @@ class Settings(BaseSettings):
     #: Default: SQLite in `<repo>/data/health_expert.db`. The directory is
     #: created at startup, not here — importing settings has no side effects.
     DATABASE_URL: str = f"sqlite+aiosqlite:///{(ROOT / 'data' / 'health_expert.db').as_posix()}"
-    SECRET_KEY: str = "change-me-in-production"
+    SECRET_KEY: str = DEFAULT_SECRET_KEY
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     ADMIN_USERNAME: str = "admin"
     ADMIN_PASSWORD: str = "admin123"
