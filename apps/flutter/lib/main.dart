@@ -94,7 +94,14 @@ class _HealthExpertRootState extends State<HealthExpertRoot> {
       apiKey: key,
       token: token,
       model: meta?.defaultModel,
-      onAuthExpired: () => unawaited(_onAuthExpired()),
+      // An agent belongs to the session that opened it: a sign-out or a new
+      // sign-in while its stream is still running must not clear the new
+      // session when the old stream finally reports an expired token.
+      onAuthExpired: () {
+        if (_token == token && _user?.id == userId) {
+          unawaited(_onAuthExpired());
+        }
+      },
     );
     if (!mounted) return;
     // The session may have ended while the surfaces were loading.
