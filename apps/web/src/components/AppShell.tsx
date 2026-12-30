@@ -5,7 +5,7 @@
  */
 
 import {useCallback, useEffect, useState} from 'react';
-import {Link, useNavigate} from 'react-router-dom';
+import {Link} from 'react-router-dom';
 
 import {loadMe, type Meta} from '../api.js';
 import {useAuthStore} from '../stores/authStore.js';
@@ -14,6 +14,7 @@ import {BrandMark} from './BrandMark.js';
 import {KeyGate} from './KeyGate.js';
 import {Chat} from './Chat.js';
 import {CatalogView} from './Catalog.js';
+import {UserMenu} from './UserMenu.js';
 
 export type View = 'chat' | 'catalog' | 'admin';
 export type Theme = 'light' | 'dark' | 'system';
@@ -29,10 +30,8 @@ export function AppShell({
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
 }) {
-  const navigate = useNavigate();
   const user = useAuthStore(state => state.user);
   const setUser = useAuthStore(state => state.setUser);
-  const logout = useAuthStore(state => state.logout);
 
   const [model, setModel] = useState<string>(meta.defaultModel);
   const [apiKey, setApiKey] = useState<string>(() =>
@@ -65,11 +64,6 @@ export function AppShell({
     },
     [userId],
   );
-
-  const signOut = () => {
-    logout();
-    navigate('/login');
-  };
 
   const isAdmin = user?.role === 'admin';
 
@@ -152,14 +146,7 @@ export function AppShell({
             <span className="he-status-dot" aria-hidden />
             {apiKey === 'scripted' ? '脚本模式' : 'DeepSeek'}
           </button>
-          <div className="he-user-chip">
-            <span className="he-user-name" title={user?.username}>
-              {user?.username}
-            </span>
-            <button type="button" className="he-user-logout" onClick={signOut}>
-              退出登录
-            </button>
-          </div>
+          <UserMenu levels={meta.membershipLevels} />
         </div>
       </header>
 
