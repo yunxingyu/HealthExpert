@@ -42,7 +42,8 @@ def sync_url(url: str) -> str:
     return url
 
 
-def _ensure_sqlite_dir(url: str) -> None:
+def ensure_sqlite_dir(url: str) -> None:
+    """Create the parent directory of a file-backed SQLite URL if missing."""
     parsed = make_url(url)
     if parsed.get_backend_name() == "sqlite" and parsed.database and parsed.database != ":memory:":
         Path(parsed.database).parent.mkdir(parents=True, exist_ok=True)
@@ -52,7 +53,7 @@ def run_migrations(url: str | None = None) -> None:
     """Upgrade the schema at `url` (default: the configured database) to head."""
     target = url or settings.DATABASE_URL
     sync = sync_url(target)
-    _ensure_sqlite_dir(sync)
+    ensure_sqlite_dir(sync)
     config = Config(str(ALEMBIC_INI))
     config.set_main_option("script_location", str(ALEMBIC_DIR))
     # ConfigParser interpolation: a literal `%` (common in percent-encoded

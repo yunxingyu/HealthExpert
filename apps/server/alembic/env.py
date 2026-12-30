@@ -38,6 +38,9 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
+    # A bare `alembic upgrade head` must work on a fresh checkout where the
+    # SQLite parent directory (e.g. `data/`) does not exist yet.
+    bootstrap.ensure_sqlite_dir(config.get_main_option("sqlalchemy.url") or "")
     connectable = engine_from_config(
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
