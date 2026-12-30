@@ -4,12 +4,21 @@
  * `PATCH /api/auth/me/membership`.
  */
 
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type RefObject} from 'react';
 import {createPortal} from 'react-dom';
 
 import {updateMyMembership} from '../api.js';
 import {useAuthStore} from '../stores/authStore.js';
 import type {MembershipLevel} from '../types.js';
+
+const FOCUSABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function focusablesIn(dialog: HTMLElement): HTMLElement[] {
+  return Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    element => element.tabIndex >= 0 && !element.hasAttribute('hidden'),
+  );
+}
 
 function errorDetail(error: unknown): string | undefined {
   const data = (error as {response?: {data?: unknown}} | null)?.response?.data;
@@ -35,15 +44,31 @@ function errorDetail(error: unknown): string | undefined {
 export function MembershipModal({
   levels,
   onClose,
+  returnFocusRef,
 }: {
   levels: MembershipLevel[];
   onClose: () => void;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }) {
   const user = useAuthStore(state => state.user);
   const current = user?.membership_level ?? '';
   const [selected, setSelected] = useState<string>(current);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Move focus into the dialog on open and give it back to the opener
+  // (or whatever was focused before) when the dialog unmounts.
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialogRef.current?.focus();
+    return () => {
+      const target = returnFocusRef?.current ?? opener;
+      if (target && target.isConnected && typeof target.focus === 'function') {
+        target.focus();
+      }
+    };
+  }, [returnFocusRef]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -52,6 +77,33 @@ export function MembershipModal({
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
+
+  const trapTab = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab') return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const focusables = focusablesIn(dialog);
+    if (focusables.length === 0) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = focusables[0]!;
+    const last = focusables[focusables.length - 1]!;
+    const index =
+      document.activeElement instanceof HTMLElement
+        ? focusables.indexOf(document.activeElement)
+        : -1;
+    if (event.shiftKey) {
+      if (index <= 0) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (index === -1 || index === focusables.length - 1) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
 
   const confirm = async () => {
     if (!selected || busy) return;
@@ -77,10 +129,13 @@ export function MembershipModal({
       }}
     >
       <div
+        ref={dialogRef}
         className="he-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="he-membership-title"
+        tabIndex={-1}
+        onKeyDown={trapTab}
       >
         <header className="he-modal-head">
           <div>

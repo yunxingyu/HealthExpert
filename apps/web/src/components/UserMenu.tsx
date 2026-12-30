@@ -19,6 +19,7 @@ export function UserMenu({levels}: {levels: MembershipLevel[]}) {
   const [open, setOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -52,6 +53,7 @@ export function UserMenu({levels}: {levels: MembershipLevel[]}) {
   return (
     <div className="he-user-menu" ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className="he-user-menu-trigger"
         aria-haspopup="menu"
@@ -98,7 +100,13 @@ export function UserMenu({levels}: {levels: MembershipLevel[]}) {
         </div>
       )}
 
-      {modalOpen && <MembershipModal levels={levels} onClose={() => setModalOpen(false)} />}
+      {modalOpen && (
+        <MembershipModal
+          levels={levels}
+          onClose={() => setModalOpen(false)}
+          returnFocusRef={triggerRef}
+        />
+      )}
     </div>
   );
 }
