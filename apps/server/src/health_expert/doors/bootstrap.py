@@ -42,5 +42,7 @@ def run_migrations(url: str | None = None) -> None:
     _ensure_sqlite_dir(sync)
     config = Config(str(ALEMBIC_INI))
     config.set_main_option("script_location", str(ALEMBIC_DIR))
-    config.set_main_option("sqlalchemy.url", sync)
+    # ConfigParser interpolation: a literal `%` (common in percent-encoded
+    # passwords) must be doubled for `set_main_option` and is unescaped on read.
+    config.set_main_option("sqlalchemy.url", sync.replace("%", "%%"))
     command.upgrade(config, "head")

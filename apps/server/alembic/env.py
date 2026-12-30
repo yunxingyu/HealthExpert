@@ -17,7 +17,10 @@ from sqlalchemy import engine_from_config, pool
 config = context.config
 
 if (config.get_main_option("sqlalchemy.url") or "") in ("", "sqlite:///placeholder"):
-    config.set_main_option("sqlalchemy.url", bootstrap.sync_url(settings.DATABASE_URL))
+    # `%%` escapes a literal `%` for ConfigParser interpolation on read.
+    config.set_main_option(
+        "sqlalchemy.url", bootstrap.sync_url(settings.DATABASE_URL).replace("%", "%%")
+    )
 
 target_metadata = Base.metadata
 
